@@ -70,12 +70,10 @@ proves what a reviewer would only read.
 - **THEN** a fresh reviewer judges the answer in another round
 
 ### Requirement: The owner is never asked whether to review again
-The ship skill SHALL ask the owner only a ruling on a scenario or on scope, a finding whose fix the
-change cannot hold, the hand-off of a change that does not converge when the owner started it, and
-the merge of a pull request only the owner merges (one the gate's `protected` check fails, or the
-other repository's side while it has no `specs/`), and never whether to run another round or to
-merge, because the rules of the rounds settle that, and a question they settle costs the owner time
-and adds nothing.
+The ship skill SHALL never ask the owner whether to run another round or to merge, leaving the
+owner only what its other steps make the owner's (a ruling on a scenario, a merge only the owner
+makes, the hand-off of a change that does not converge when the owner started it), because the
+rules of the rounds settle that, and a question they settle costs the owner time and adds nothing.
 
 #### Scenario: A major open after round 3 goes to round 4
 - **WHEN** round 3 fails on a `major` whose fix changes code

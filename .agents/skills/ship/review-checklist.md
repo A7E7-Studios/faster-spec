@@ -105,9 +105,8 @@ proves.
 | `minor` | correct but incomplete or unclear; code that could share more with what exists |
 | `nit` | a small wording or naming fix |
 
-Only a `blocker` or a `major` fails a round. A `minor` or a `nit` is a follow-up, which the lead
-fixes or answers. Whether the fixes of either get another round, ship §5.4 decides from what they
-change.
+Only a `blocker` or a `major` fails a round. A `minor` or a `nit` is a follow-up, fixed or
+answered; whether a fix gets another round, ship §5.4 decides.
 
 ## Round 2 and later
 
@@ -115,15 +114,8 @@ change.
   right) or `open`, with why.
 - Review `git diff <head last reviewed>..HEAD`: each fix holds, and nothing it touches broke
   (code, its tests, and the spec, README and comment lines that describe it). On unchanged code
-  raise only a `blocker` or `major`, and from round 4 not those either (below).
+  raise only a `blocker` or `major`; from round 4, nothing the diff does not change or break.
 - A new finding takes the next free id.
-
-## Round 4 and later
-
-As round 2 and later, scoped to the fixes: review only `git diff <head last reviewed>..HEAD`, and
-every previous finding and follow-up, fixed or answered. Raise a finding only on a line that diff
-changes or on what that change breaks elsewhere; raise nothing else on code it leaves untouched, a
-`blocker` or `major` included.
 
 ## Output
 
