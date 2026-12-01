@@ -11,9 +11,9 @@ code:
 
 Before an agent merges a change, fresh reviewers read it in rounds. Only a blocker or a major
 finding fails a round. What a round's fixes change decides whether another round follows: a fix to
-code gets one; a fix to docs or wording gets none, and neither does a test added for a test gap
-once the pull request shows it failing without the code it covers. So nobody is asked whether to
-review again or to merge. After the first round a reviewer checks the fixes, and from the fourth
+code gets one; a fix to docs or wording gets none, and neither does a test added for a test gap,
+with the PROOF lines naming it, once the pull request shows it failing without the code it covers.
+So nobody is asked whether to review again or to merge. After the first round a reviewer checks the fixes, and from the fourth
 round nothing else. The builder runs the reviewer's checks first: on the whole change before the
 first round, and on each round's fixes. A change that fails its sixth round or a later one with a
 blocker or major only another round could settle stops and goes back to whoever started it, with a
@@ -38,10 +38,11 @@ ones, while blockers and majors are what a further round is for.
 After each round, the ship skill SHALL have a fresh reviewer review the round's fixes, what their
 self-check fixed included, in another round when any of them changes code or a `blocker` or
 `major` was answered rather than fixed, and SHALL end the review when every fix only changes docs
-or wording, or adds a test for a test gap that the pull request records failing without the code
-it covers and passing with it, whether the round passed or failed, because a further round is for
-what a code fix can still break and for an answer only a reviewer can judge, while a round for
-wording costs more than it finds, and a recorded failure proves what a reviewer would only read.
+or wording, or adds a test for a test gap, with the PROOF lines naming it, that the pull request
+records failing without the code it covers and passing with it, whether the round passed or
+failed, because a further round is for what a code fix can still break and for an answer only a
+reviewer can judge, while a round for wording costs more than it finds, and a recorded failure
+proves what a reviewer would only read.
 
 #### Scenario: Wording follow-ups are fixed without another round
 - **WHEN** round 2 passes with two `nit`s about a README's wording
