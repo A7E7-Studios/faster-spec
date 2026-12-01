@@ -109,11 +109,12 @@ A change with a side in the other repository: open both pull requests, each link
    `## Tests` names the head, once.
 4. **The fixes decide the next round.** A fresh reviewer reviews the round's fixes, what their
    self-check fixed included, in another round when any of them is code, or a `blocker` or `major`
-   was answered, not fixed (an answer that round rejects, you fix); otherwise the review ends. Code
-   is any fix but docs, comments, the change folder, the pull request body, wording that leaves
-   what a spec, skill or rule requires as it was, and tests alone with their PROOF lines for a
-   finding that no test fails without code X, `## Tests` naming X reverted and quoting each new
-   test failing, then passing with X back. A fix in doubt is code.
+   was answered, not fixed (an answer that round rejects, you fix, or ask the owner when the fix
+   needs access, money or another party's decision); otherwise the review ends. Code is any fix but
+   a README, a comment, the change folder, the pull request body, wording that leaves what a spec,
+   skill or rule requires as it was, and tests alone with their PROOF lines for a finding that no
+   test fails without code X, `## Tests` naming X reverted and quoting each new test failing, then
+   passing with X back. A fix in doubt is code.
 5. **From round 4** a round reviews only `git diff <head last reviewed>..HEAD` and every previous
    finding and follow-up (the checklist's *Round 2 and later*).
 6. **Round 6 or later fails** with a `blocker` or `major` whose fix is code or whose answer must be

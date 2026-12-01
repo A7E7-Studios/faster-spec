@@ -71,9 +71,10 @@ proves what a reviewer would only read.
 
 ### Requirement: The owner is never asked whether to review again
 The ship skill SHALL never ask the owner whether to run another round or to merge, leaving the
-owner only what its other steps make the owner's (a ruling on a scenario, a merge only the owner
-makes, the hand-off of a change that does not converge when the owner started it), because the
-rules of the rounds settle that, and a question they settle costs the owner time and adds nothing.
+owner only what is the owner's (a ruling on a scenario, a fix that needs access, money or another
+party's decision, a merge only the owner makes, the hand-off of a change that does not converge
+when the owner started it), because the rules of the rounds settle that, and a question they settle
+costs the owner time and adds nothing.
 
 #### Scenario: A major open after round 3 goes to round 4
 - **WHEN** round 3 fails on a `major` whose fix changes code
