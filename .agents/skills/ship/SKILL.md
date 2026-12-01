@@ -179,8 +179,8 @@ A change with a side in the other repository: open both pull requests, each link
    same way, and its partner waits for it when it depends on it.
 
 **Never merge** on a red gate (a `protected` failure included: the owner merges those), a failing
-suite that is not pre-existing, a review that has not ended (§5.6), or the owner's hold; never the other repository's
-side while it has no `specs/`; and never with `--admin` or any other bypass.
+suite that is not pre-existing, a review that has not ended (§5.6), or the owner's hold; never the
+other repository's side while it has no `specs/`; and never with `--admin` or any other bypass.
 
 ## 7. After the merge
 

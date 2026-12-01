@@ -73,8 +73,8 @@ The ship skill SHALL ask the owner only a ruling on a scenario or on scope, a fi
 change cannot hold, the hand-off of a change that does not converge when the owner started it, and
 the merge of a pull request only the owner merges (one the gate's `protected` check fails, or the
 other repository's side while it has no `specs/`), and never whether to run another round or to
-merge, because the rules of the rounds settle that, and a question they settle costs
-the owner time and adds nothing.
+merge, because the rules of the rounds settle that, and a question they settle costs the owner time
+and adds nothing.
 
 #### Scenario: A major open after round 3 goes to round 4
 - **WHEN** round 3 fails on a `major` whose fix changes code
@@ -103,9 +103,9 @@ that was already accepted.
 
 ### Requirement: From round 4 a round reviews only the fixes
 From round 4, the reviewer SHALL review only the diff since the head it last reviewed and every
-previous finding and follow-up, fixed or answered, and raise nothing on code that diff leaves untouched beyond what its changes
-break, whatever the severity, because three rounds have read the whole change, and a round that may
-raise anything anywhere need never end.
+previous finding and follow-up, fixed or answered, and raise nothing on code that diff leaves
+untouched beyond what its changes break, whatever the severity, because three rounds have read the
+whole change, and a round that may raise anything anywhere need never end.
 
 #### Scenario: A major on untouched code is not raised in round 4
 - **WHEN** in round 4 the reviewer notices a missing test for code no fix since round 3 touched

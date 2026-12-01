@@ -121,9 +121,9 @@ change.
 ## Round 4 and later
 
 As round 2 and later, scoped to the fixes: review only `git diff <head last reviewed>..HEAD`, and
-every previous finding and follow-up, fixed or answered. Raise a finding only on a line that diff changes or on what that
-change breaks elsewhere; raise nothing else on code it leaves untouched, a `blocker` or `major`
-included.
+every previous finding and follow-up, fixed or answered. Raise a finding only on a line that diff
+changes or on what that change breaks elsewhere; raise nothing else on code it leaves untouched, a
+`blocker` or `major` included.
 
 ## Output
 
