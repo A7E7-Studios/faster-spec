@@ -82,7 +82,9 @@ costs the owner time and adds nothing.
   nothing
 
 #### Scenario: An answer a later round keeps open is fixed
-- **WHEN** round 3 keeps open a `major` the lead answered after round 2
+- **GIVEN** a `major` the lead answered after round 2, whose fix needs no access, money or other
+  party's decision
+- **WHEN** round 3 keeps it open
 - **THEN** the lead fixes it rather than answering it again or asking the owner
 
 ### Requirement: Later rounds review the fixes
