@@ -15,8 +15,8 @@ code gets one; a fix to docs or wording gets none, and neither does a test added
 once the pull request shows it failing without the code it covers. So nobody is asked whether to
 review again or to merge. After the first round a reviewer checks the fixes, and from the fourth
 round nothing else. The builder runs the reviewer's checks first: on the whole change before the
-first round, and on each round's fixes. A change still failing in its sixth round stops and goes
-back to whoever started it, with a recommendation.
+first round, and on each round's fixes. A change that still fails a round from its sixth round on
+stops and goes back to whoever started it, with a recommendation.
 
 ## Requirements
 
@@ -86,9 +86,9 @@ the owner time and adds nothing.
 ### Requirement: Later rounds review the fixes
 From round 2, the reviewer SHALL review the diff since the head it last reviewed, checking that
 each fix holds and that nothing it touches broke (the code, its tests, and the spec, README and
-comment lines that describe it), and on code the fixes left unchanged raise only a `blocker` or
-`major`, because re-reading the whole change each round finds new nits on code that was already
-accepted.
+comment lines that describe it), and in rounds 2 and 3 raise only a `blocker` or `major` on code
+the fixes left unchanged, because re-reading the whole change each round finds new nits on code
+that was already accepted.
 
 #### Scenario: A nit on unchanged code is not raised in round 2
 - **WHEN** in round 2 the reviewer notices a naming nit in a file no fix touched

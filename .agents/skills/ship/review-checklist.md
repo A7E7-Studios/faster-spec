@@ -47,8 +47,7 @@ answered with a reason), and the head you last reviewed.
    test, and would fail without the change; one without is untested, and `## Not verified` names
    it with the reason no automation reaches it. New logic, as the ship skill's Build step defines
    it, has unit tests. A behaviour change without a test is a finding. A test added for a test gap
-   without a further round (ship §5.4) has its record in `## Tests`: the code reverted, named; the
-   test failing without it, its failure quoted; and the test passing with it.
+   without a further round has in `## Tests` the record ship §5.4 asks for.
 
 **Specs and docs**
 
@@ -116,7 +115,7 @@ change.
   right) or `open`, with why.
 - Review `git diff <head last reviewed>..HEAD`: each fix holds, and nothing it touches broke
   (code, its tests, and the spec, README and comment lines that describe it). On unchanged code
-  raise only a `blocker` or `major`.
+  raise only a `blocker` or `major`, and from round 4 not those either (below).
 - A new finding takes the next free id.
 
 ## Round 4 and later
