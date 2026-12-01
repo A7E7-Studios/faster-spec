@@ -10,8 +10,8 @@ code:
 
 While agents build and review a change, its pull request is a draft, and a project's CI runs
 nothing on a draft: the agent's own runs of the suites are the record of each attempt. The pull
-request is marked ready only when the last review round has passed, so CI checks the head that
-merges, once, instead of every commit the review loop pushed.
+request is marked ready only once the review has ended, so CI checks the head that merges, once,
+instead of every commit the review loop pushed.
 
 ## Requirements
 
@@ -32,9 +32,9 @@ merges that the builder did not run itself.
 
 #### Scenario: A check fails after the pull request is marked ready
 - **WHEN** a CI check fails on the ready head
-- **THEN** the pull request goes back to a draft, the fix is self-checked and reviewed by a fresh
-  reviewer in a round that counts toward the stop after round 3, and the pull request is marked
-  ready again on the fixed head
+- **THEN** the pull request goes back to a draft, the fix is self-checked and, when it changes
+  code, reviewed by a fresh reviewer as the next review round, and the pull request is marked ready
+  again on the fixed head
 
 #### Scenario: The gate's owner-merge result is no failure
 - **WHEN** the gate's CI check fails only because the pull request touches a protected path
