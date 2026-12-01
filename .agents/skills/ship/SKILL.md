@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Build an approved change end to end and merge it - worktree, sub-agents per independent task, existing code reused before new code is written, a test per scenario, the suites AGENTS.md names, docs, the review reset, the formality gate, a self-check of the whole change, a draft pull request, review rounds by fresh sub-agents, every finding fixed or answered and the fixes self-checked, another round only when what the fixes change calls for one (never a question to the owner whether to review again or merge), a stop when round 6 or a later round fails with a finding only another round could settle, the branch brought up to date with main, then a squash merge. Use when the owner says to build, implement, ship or merge a specified change, a refactor, tooling or docs change that needs no change folder, or a results branch from triage.
+description: Build an approved change end to end and merge it - worktree, sub-agents per independent task, existing code reused before new code is written, a test per scenario, the suites AGENTS.md names, docs, the review reset, the formality gate, a self-check of the whole change, a draft pull request, review rounds by fresh sub-agents, every finding fixed or answered and the fixes self-checked, another round only when what the fixes change calls for one (never a question to the owner whether to review again or merge), a stop when round 6 or a later round fails with a blocker or major only another round could settle, the branch brought up to date with main, then a squash merge. Use when the owner says to build, implement, ship or merge a specified change, a refactor, tooling or docs change that needs no change folder, or a results branch from triage.
 ---
 
 # Ship a change
@@ -113,11 +113,11 @@ A change with a side in the other repository: open both pull requests, each link
    when any fix is **code**, or when a `blocker` or `major` was answered, not fixed (the next
    reviewer judges the answer). No round follows when every fix is one of these:
    - **Docs**: a README, a comment, the change folder (a task's tick included), the pull request
-     body, a spec's PROOF lines, or a rewording of a spec, a skill or AGENTS.md that leaves what
-     each requires as it was.
-   - **A test for a test gap**: tests alone, for a finding that no test fails without some code X,
-     `## Tests` recording each new test failing with X reverted (the revert named, the failure
-     quoted) and passing with X in place. Check 4 of your self-check confirms the record.
+     body, or a rewording of a spec, a skill or AGENTS.md that leaves what each requires as it was.
+   - **A test for a test gap**: tests alone and the PROOF lines naming them, for a finding that no
+     test fails without some code X, `## Tests` recording each new test failing with X reverted (the
+     revert named, the failure quoted) and passing with X in place. Check 4 of your self-check
+     confirms the record.
 
    Everything else is code: source, tests, config, build and CI files, a string the product shows,
    and text that changes what a requirement, a scenario or a rule requires. A fix in doubt is code.
@@ -126,8 +126,8 @@ A change with a side in the other repository: open both pull requests, each link
    says.
 6. **The review ends** when every finding and follow-up of the last round is fixed or answered and
    step 4 calls for no further round, whether that round passed or failed.
-7. **When round 6 or a later round fails**, fix what step 4 lets go without a round. A finding
-   left whose fix is code, or whose answer a reviewer must judge, means the change does not
+7. **When round 6 or a later round fails**, fix what step 4 lets go without a round. A `blocker` or
+   `major` left whose fix is code, or whose answer a reviewer must judge, means the change does not
    converge: stop, do not merge, and hand each such finding to whoever started the build (the agent
    that briefed you, or the owner when the owner did) with one recommendation: split the change,
    re-plan it with **spec** or **design**, or drop the scenario the findings concern. No earlier

@@ -16,7 +16,7 @@ once the pull request shows it failing without the code it covers. So nobody is 
 review again or to merge. After the first round a reviewer checks the fixes, and from the fourth
 round nothing else. The builder runs the reviewer's checks first: on the whole change before the
 first round, and on each round's fixes. A change that fails its sixth round or a later one with a
-finding only another round could settle stops and goes back to whoever started it, with a
+blocker or major only another round could settle stops and goes back to whoever started it, with a
 recommendation.
 
 ## Requirements
@@ -112,12 +112,12 @@ whole change, and a round that may raise anything anywhere need never end.
 - **THEN** the round raises nothing for it
 
 ### Requirement: A change still failing in round 6 goes back to whoever started it
-When round 6 or any later round fails with a finding whose fix is code or whose answer a reviewer
-must judge, the ship skill SHALL stop, not merge, and hand each such finding to whoever started the
-build (the agent that briefed it, or the owner when the owner did) with one recommendation: split
-the change, re-plan it, or drop the scenario the findings concern, because a blocker or major that
-still needs a round after five rounds of fixes points at the change's size or plan, which one more
-fix does not mend.
+When round 6 or any later round fails with a `blocker` or `major` whose fix is code or whose answer
+a reviewer must judge, the ship skill SHALL stop, not merge, and hand each such finding to whoever
+started the build (the agent that briefed it, or the owner when the owner did) with one
+recommendation: split the change, re-plan it, or drop the scenario the findings concern, because a
+blocker or major that still needs a round after five rounds of fixes points at the change's size or
+plan, which one more fix does not mend.
 
 #### Scenario: A failing round 6 goes back to the agent that started the build
 - **GIVEN** a build another agent briefed the lead to run
