@@ -13,11 +13,11 @@ Before an agent merges a change, fresh reviewers read it in rounds. Only a block
 finding fails a round. What a round's fixes change decides whether another round follows: a fix to
 code gets one; a fix to docs or wording gets none, and neither does a test added for a test gap,
 with the PROOF lines naming it, once the pull request shows it failing without the code it covers.
-So nobody is asked whether to review again or to merge. After the first round a reviewer checks the fixes, and from the fourth
-round nothing else. The builder runs the reviewer's checks first: on the whole change before the
-first round, and on each round's fixes. A change that fails its sixth round or a later one with a
-blocker or major only another round could settle stops and goes back to whoever started it, with a
-recommendation.
+So nobody is asked whether to review again or to merge. After the first round a reviewer checks the
+fixes, and from the fourth round nothing else. The builder runs the reviewer's checks first: on the
+whole change before the first round, and on each round's fixes. A change that fails its sixth round
+or a later one with a blocker or major only another round could settle stops and goes back to
+whoever started it, with a recommendation.
 
 ## Requirements
 
