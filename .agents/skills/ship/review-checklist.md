@@ -6,9 +6,9 @@ comments. Return your findings as text, in the form under Output.
 ## Input
 
 The lead gives you: the worktree path at the pull request's head, the pull request number (both
-numbers for a change across repositories), the change id (or `none`). From round 2 also: the
-previous round's findings and follow-ups, how each was resolved (fixed, or answered with a
-reason), and the head you last reviewed.
+numbers for a change across repositories), the change id (or `none`), the round's number. From
+round 2 also: the previous round's findings and follow-ups, how each was resolved (fixed, or
+answered with a reason), and the head you last reviewed.
 
 ## Read
 
@@ -46,7 +46,9 @@ reason), and the head you last reviewed.
 4. **Tested.** Each scenario the change adds or changes has a `test:` that exists, names a real
    test, and would fail without the change; one without is untested, and `## Not verified` names
    it with the reason no automation reaches it. New logic, as the ship skill's Build step defines
-   it, has unit tests. A behaviour change without a test is a finding.
+   it, has unit tests. A behaviour change without a test is a finding. A test added for a test gap
+   without a further round (ship §5.4) has its record in `## Tests`: the code reverted, named; the
+   test failing without it, its failure quoted; and the test passing with it.
 
 **Specs and docs**
 
@@ -104,8 +106,9 @@ proves.
 | `minor` | correct but incomplete or unclear; code that could share more with what exists |
 | `nit` | a small wording or naming fix |
 
-Only a `blocker` or a `major` fails a round. A `minor` or a `nit` is a follow-up: the lead fixes or
-answers it without another round, unless its fix changes code (ship §5.4).
+Only a `blocker` or a `major` fails a round. A `minor` or a `nit` is a follow-up, which the lead
+fixes or answers. Whether the fixes of either get another round, ship §5.4 decides from what they
+change.
 
 ## Round 2 and later
 
@@ -115,6 +118,13 @@ answers it without another round, unless its fix changes code (ship §5.4).
   (code, its tests, and the spec, README and comment lines that describe it). On unchanged code
   raise only a `blocker` or `major`.
 - A new finding takes the next free id.
+
+## Round 4 and later
+
+As round 2 and later, scoped to the fixes: review only `git diff <head last reviewed>..HEAD` and
+the previous findings it answers. Raise a finding only on a line that diff changes or on what that
+change breaks elsewhere; raise nothing else on code it leaves untouched, a `blocker` or `major`
+included.
 
 ## Output
 
