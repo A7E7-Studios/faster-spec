@@ -1,12 +1,12 @@
 ---
 name: ship
-description: Build an approved change end to end and merge it - worktree, sub-agents per independent task, existing code reused before new code is written, a test per scenario, the suites AGENTS.md names, docs, the review reset, the formality gate, a self-check of the whole change, a draft pull request, review rounds by fresh sub-agents, every finding fixed or answered and the fixes self-checked, another round only when what the fixes change calls for one (never a question to the owner whether to review again or merge), a stop at a sixth failing round, the branch brought up to date with main, then a squash merge. Use when the owner says to build, implement, ship or merge a specified change, a refactor, tooling or docs change that needs no change folder, or a results branch from triage.
+description: Build an approved change end to end and merge it - worktree, sub-agents per independent task, existing code reused before new code is written, a test per scenario, the suites AGENTS.md names, docs, the review reset, the formality gate, a self-check of the whole change, a draft pull request, review rounds by fresh sub-agents, every finding fixed or answered and the fixes self-checked, another round only when what the fixes change calls for one (never a question to the owner whether to review again or merge), a stop when round 6 or a later round fails with a finding only another round could settle, the branch brought up to date with main, then a squash merge. Use when the owner says to build, implement, ship or merge a specified change, a refactor, tooling or docs change that needs no change folder, or a results branch from triage.
 ---
 
 # Ship a change
 
-You coordinate; sub-agents may do the work. You merge only when the gate, the suites and an
-independent review are clean. Formats: `specs/README.md`, `changes/README.md`.
+You coordinate; sub-agents may do the work. You merge only when the gate and the suites are clean
+and the independent review has ended (§5.6). Formats: `specs/README.md`, `changes/README.md`.
 
 ## 1. Start
 
@@ -112,21 +112,24 @@ A change with a side in the other repository: open both pull requests, each link
    included: `git diff <head last reviewed>..HEAD`. A fresh reviewer reviews them in another round
    when any fix is **code**, or when a `blocker` or `major` was answered, not fixed (the next
    reviewer judges the answer). No round follows when every fix is one of these:
-   - **Docs**: a README, a comment, the change folder, the pull request body, or a rewording of a
-     spec, a skill or AGENTS.md that leaves what each requires as it was.
+   - **Docs**: a README, a comment, the change folder (a task's tick included), the pull request
+     body, a spec's PROOF lines, or a rewording of a spec, a skill or AGENTS.md that leaves what
+     each requires as it was.
    - **A test for a test gap**: tests alone, for a finding that no test fails without some code X,
      `## Tests` recording each new test failing with X reverted (the revert named, the failure
      quoted) and passing with X in place. Check 4 of your self-check confirms the record.
 
    Everything else is code: source, tests, config, build and CI files, a string the product shows,
-   and text that changes what a requirement, a scenario or a rule requires.
-5. **From round 4, a round reviews only the fixes**: `git diff <head last reviewed>..HEAD` and the
-   findings it answers, as the checklist's *Round 4 and later* says.
+   and text that changes what a requirement, a scenario or a rule requires. A fix in doubt is code.
+5. **From round 4, a round reviews only the fixes**: `git diff <head last reviewed>..HEAD`, and
+   every previous finding and follow-up, fixed or answered, as the checklist's *Round 4 and later*
+   says.
 6. **The review ends** when every finding and follow-up of the last round is fixed or answered and
    step 4 calls for no further round, whether that round passed or failed.
-7. **A failing round 6, or any later failing round, stops the review**: the change does not
-   converge. Do not merge; hand each open finding to whoever started the build (the agent that
-   briefed you, or the owner when the owner did) with one recommendation: split the change,
+7. **When round 6 or a later round fails**, fix what step 4 lets go without a round. A finding
+   left whose fix is code, or whose answer a reviewer must judge, means the change does not
+   converge: stop, do not merge, and hand each such finding to whoever started the build (the agent
+   that briefed you, or the owner when the owner did) with one recommendation: split the change,
    re-plan it with **spec** or **design**, or drop the scenario the findings concern. No earlier
    round stops for its number.
 8. **The owner is asked only what is the owner's**: a scenario the code cannot meet as written, or
@@ -176,7 +179,7 @@ A change with a side in the other repository: open both pull requests, each link
    same way, and its partner waits for it when it depends on it.
 
 **Never merge** on a red gate (a `protected` failure included: the owner merges those), a failing
-suite that is not pre-existing, an open finding, or the owner's hold; never the other repository's
+suite that is not pre-existing, a review that has not ended (§5.6), or the owner's hold; never the other repository's
 side while it has no `specs/`; and never with `--admin` or any other bypass.
 
 ## 7. After the merge

@@ -11,12 +11,13 @@ code:
 
 Before an agent merges a change, fresh reviewers read it in rounds. Only a blocker or a major
 finding fails a round. What a round's fixes change decides whether another round follows: a fix to
-code gets one; a fix to docs or wording gets none, and neither does a test added for a missing test
+code gets one; a fix to docs or wording gets none, and neither does a test added for a test gap
 once the pull request shows it failing without the code it covers. So nobody is asked whether to
 review again or to merge. After the first round a reviewer checks the fixes, and from the fourth
 round nothing else. The builder runs the reviewer's checks first: on the whole change before the
-first round, and on each round's fixes. A change that still fails a round from its sixth round on
-stops and goes back to whoever started it, with a recommendation.
+first round, and on each round's fixes. A change that fails its sixth round or a later one with a
+finding only another round could settle stops and goes back to whoever started it, with a
+recommendation.
 
 ## Requirements
 
@@ -70,8 +71,9 @@ wording costs more than it finds, and a recorded failure proves what a reviewer 
 ### Requirement: The owner is never asked whether to review again
 The ship skill SHALL ask the owner only a ruling on a scenario or on scope, a finding whose fix the
 change cannot hold, the hand-off of a change that does not converge when the owner started it, and
-the merge of a pull request the gate's `protected` check fails, and never whether to run another
-round or to merge, because the rules of the rounds settle that, and a question they settle costs
+the merge of a pull request only the owner merges (one the gate's `protected` check fails, or the
+other repository's side while it has no `specs/`), and never whether to run another round or to
+merge, because the rules of the rounds settle that, and a question they settle costs
 the owner time and adds nothing.
 
 #### Scenario: A major open after round 3 goes to round 4
@@ -100,8 +102,8 @@ that was already accepted.
 - **THEN** round 2 raises the stale README line
 
 ### Requirement: From round 4 a round reviews only the fixes
-From round 4, the reviewer SHALL review only the diff since the head it last reviewed and the
-findings it answers, and raise nothing on code that diff leaves untouched beyond what its changes
+From round 4, the reviewer SHALL review only the diff since the head it last reviewed and every
+previous finding and follow-up, fixed or answered, and raise nothing on code that diff leaves untouched beyond what its changes
 break, whatever the severity, because three rounds have read the whole change, and a round that may
 raise anything anywhere need never end.
 
@@ -110,17 +112,21 @@ raise anything anywhere need never end.
 - **THEN** the round raises nothing for it
 
 ### Requirement: A change still failing in round 6 goes back to whoever started it
-When round 6 or any later round fails, the ship skill SHALL stop, not merge, and hand each open
-finding to whoever started the build (the agent that briefed it, or the owner when the owner did)
-with one recommendation: split the change, re-plan it, or drop the scenario the findings concern,
-because a blocker or major still found after five rounds of fixes points at the change's size or
-plan, which one more fix does not mend.
+When round 6 or any later round fails with a finding whose fix is code or whose answer a reviewer
+must judge, the ship skill SHALL stop, not merge, and hand each such finding to whoever started the
+build (the agent that briefed it, or the owner when the owner did) with one recommendation: split
+the change, re-plan it, or drop the scenario the findings concern, because a blocker or major that
+still needs a round after five rounds of fixes points at the change's size or plan, which one more
+fix does not mend.
 
 #### Scenario: A failing round 6 goes back to the agent that started the build
 - **GIVEN** a build another agent briefed the lead to run
-- **WHEN** round 6 fails
-- **THEN** the lead stops, does not merge, and hands that agent each open finding and one
-  recommendation
+- **WHEN** round 6 fails on a `major` whose fix changes code
+- **THEN** the lead stops, does not merge, and hands that agent the finding and one recommendation
+
+#### Scenario: A failing round 6 fixed in docs ends the review
+- **WHEN** round 6 fails on one `major`, a README a fix left stale
+- **THEN** the lead fixes the README and goes on to the merge without a round 7
 
 #### Scenario: A failing round 5 goes on to round 6
 - **WHEN** round 5 fails on a `major` whose fix changes code

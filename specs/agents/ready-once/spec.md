@@ -10,8 +10,8 @@ code:
 
 While agents build and review a change, its pull request is a draft, and a project's CI runs
 nothing on a draft: the agent's own runs of the suites are the record of each attempt. The pull
-request is marked ready only when the last review round has passed, so CI checks the head that
-merges, once, instead of every commit the review loop pushed.
+request is marked ready only once the review has ended, so CI checks the head that merges, once,
+instead of every commit the review loop pushed.
 
 ## Requirements
 
