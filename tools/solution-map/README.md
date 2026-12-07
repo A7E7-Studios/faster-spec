@@ -42,7 +42,7 @@ start:
 
 `address` is matched by its origin (`<scheme>://<host>[:<port>]`), so one entry covers every page
 there, an application's own address (`app://localhost`) included; `name` is how the page says it;
-`start`, optional, is the command shown. An entry without an address or a name is skipped.
+`start`, optional, is the command shown. An entry without an absolute address or a name is skipped.
 
 ## What one build does
 
@@ -55,8 +55,10 @@ On start, on opening the page and on Refresh:
    repository that is not missing, at `origin/main`. Another version than 3 gives a banner and an
    empty map.
 3. **Ask** the server of each Looks page once whether it answers (`HEAD` on its origin, 2 s): it
-   answers, nothing listens on that port (`ECONNREFUSED`), no host has that name here
-   (`ENOTFOUND`), or no answer. A page that names no web address (`app://…`) is never asked.
+   answers (a certificate this process does not trust counts, as the browser judges it), nothing
+   listens on that port (`ECONNREFUSED`), no host has that name here (`ENOTFOUND`), no answer
+   within 2 s, or the connection fails otherwise. A page that names no web address (`app://…`) is
+   never asked.
 4. **Adapt** the index into the view model the page draws (`lib/adapt.mjs`, the only code that
    reads the overview's fields).
 
@@ -76,12 +78,12 @@ On start, on opening the page and on Refresh:
   `/search/<feature>?q=<text>`; a feature id is `<domain>/<capability>`.
 - **Boards** come from git at the commit read, showing only the section with the id, in a sandboxed
   frame that runs no script and keeps the map's origin, so the page can measure it.
-- **Looks** are pictures. Each is laid out in a 1280 × 800 window, a board then at its measured
-  size (wider or taller when its content is), and scaled down to show whole in its 16:10 box,
-  never up. Enlarge opens it in a modal `<dialog>` over the page: a board fitted to the window,
+- **Looks** are pictures. A live page is laid out in a 1280 × 800 window; a board at least 1280
+  wide and as tall as its content, measured once it loads. Each is scaled down to show whole in its
+  16:10 box, never up. Enlarge opens it in a modal `<dialog>` over the page: a board fitted to the window,
   or at its own size; a live page at the window's size, with a link to open it in a tab of its
-  own. A look's frame takes no pointer, and focus an app in it takes as it loads comes back
-  (the frame blurred, then the element that had it).
+  own. A look's frame takes no pointer, and in its box it is `inert`; focus an app in it
+  takes as it loads comes back (the frame blurred, then the element that had it, not scrolled to).
 - **Links** go to GitHub at the commit read, for a repository whose `origin` is on GitHub; any
   other repository gets plain text.
 - **Theme**: light and dark follow the system; the page's toggle is kept in the browser. A project

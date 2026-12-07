@@ -223,6 +223,13 @@ test("each page's server is asked once, and what it answered says why", async ()
   assert.equal(await probeUrl('http://app.localhost/', failing({ code: 'ENOTFOUND' })), 'no-host');
   assert.equal(await probeUrl('http://localhost:5173/', failing({ errors: [{ code: 'ECONNREFUSED' }] })), 'no-server');
   assert.equal(await probeUrl('http://10.0.0.1/', async () => { throw new DOMException('timed out', 'TimeoutError'); }), 'no-answer');
+  // A certificate this process does not trust: a server answered, and the browser judges it.
+  for (const code of ['DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'ERR_TLS_CERT_ALTNAME_INVALID']) {
+    assert.equal(await probeUrl('https://localhost:8443/', failing({ code })), 'answers', code);
+  }
+  // Any other failure is no timeout, and says so.
+  assert.equal(await probeUrl('http://localhost:5173/', failing({ code: 'ECONNRESET' })), 'fails');
+  assert.equal(await probeUrl('http://localhost:5173/', async () => { throw new TypeError('fetch failed'); }), 'fails');
 
   // Two pages on one server and one that is no web address: the server is asked once, the other never.
   const asked = [];

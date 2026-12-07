@@ -17,7 +17,7 @@ class El {
   querySelector(sel) { return this.kids[sel] ?? null; }
   querySelectorAll(sel) { return this.kids[sel] ?? []; }
   closest(sel) { return sel === '[data-v]' && this.dataset.v ? this : null; }
-  focus() { this.doc.activeElement = this; }
+  focus(opts) { this.doc.activeElement = this; this.doc.focusedWith = opts; }
   blur() { if (this.doc.activeElement === this) this.doc.activeElement = null; }
   get offsetWidth() { return parseFloat(this.style.width) || 0; }
   get offsetHeight() { return parseFloat(this.style.height) || 0; }
@@ -138,9 +138,9 @@ test('an enlarged design fits the window and shows at its own size on request', 
   assert.equal(s.querySelector('[data-v="size"]').hidden, true);
   // A live page fills the window: nothing is measured or scaled, no size button, and a tab of its own to use it in.
   const live = fakeDocument();
-  const p = openViewer(live.doc, { kind: 'page', src: 'http://127.0.0.1:6007/', caption: 'A story' }, () => null, live.env);
-  assert.match(p.html, /<a class="s-btn" href="http:\/\/127\.0\.0\.1:6007\/" target="_blank" rel="noopener">Open in a new tab ↗<\/a>/);
-  assert.match(p.html, /<div class="v-stage live"><iframe class="frame" sandbox="allow-scripts allow-forms allow-same-origin" src="http:\/\/127\.0\.0\.1:6007\/" title="A story" tabindex="-1">/);
+  const p = openViewer(live.doc, { kind: 'page', src: 'http://localhost:5173/notes/demo', caption: 'A note' }, () => null, live.env);
+  assert.match(p.html, /<a class="s-btn" href="http:\/\/localhost:5173\/notes\/demo" target="_blank" rel="noopener">Open in a new tab ↗<\/a>/);
+  assert.match(p.html, /<div class="v-stage live"><iframe class="frame" sandbox="allow-scripts allow-forms allow-same-origin" src="http:\/\/localhost:5173\/notes\/demo" title="A note" tabindex="-1">/);
   assert.equal(p.querySelector('[data-v="size"]'), null);
   assert.equal(p.querySelector('.v-stage').querySelector('iframe').style.transform, undefined);
 });
@@ -177,6 +177,7 @@ test('a live page in its box that takes focus gives the keyboard back to the map
   const stop = keepFocus(env, doc, (f) => !!f.closest('.fit'), () => search);
   env.steal(look);
   assert.equal(doc.activeElement, search);
+  assert.deepEqual(doc.focusedWith, { preventScroll: true }, 'the map does not scroll to it');
   // Nothing to return to: the frame lets go all the same.
   const bare = keepFocus(env, doc, (f) => !!f.closest('.fit'), () => null);
   stop();

@@ -24,7 +24,7 @@ test('a look scales down to fit its box whole, never up', () => {
   assert.deepEqual(fit({ w: 1280, h: 800 }, { w: 0, h: 0 }), { s: 1, x: 0, y: 0 });
 });
 
-test("a board's own size is the design window, or its content where that is larger", () => {
+test('a board is at least the design window wide, and as tall as its content', () => {
   assert.deepEqual(DESIGN, { w: 1280, h: 800 });
   // Content as wide as the window and shorter than it: as tall as the content.
   assert.deepEqual(natural({ scrollWidth: 1280, scrollHeight: 800, height: 420.4 }), { w: 1280, h: 421 });

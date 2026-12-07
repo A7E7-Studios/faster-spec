@@ -117,7 +117,7 @@ line's page live, because the design is drawn once, beside the spec.
 - **GIVEN** nothing answers at a page line's address
 - **WHEN** the feature opens
 - **THEN** in the page's place, its Looks say why: no server runs on that port, no host has that
-  name on this computer, or no answer came within 2 seconds
+  name on this computer, no answer came within 2 seconds, or the connection failed
 - **AND** they name the server that serves it and the command that starts it, where the project
   names them, and offer Refresh when starting a server would open it
 - **AND** nothing about it shows outside that feature
@@ -138,10 +138,10 @@ needs a closer look.
 
 #### Scenario: A look fits its box
 - **WHEN** a feature's Looks show
-- **THEN** each design is laid out at its own size, at least a window of 1280 × 800, each live page
-  in that window, and each is scaled down to show whole in its box, never up
+- **THEN** each design is laid out at least 1280 pixels wide and as tall as its content, each live
+  page in a window of 1280 × 800, and each is scaled down to show whole in its box, never up
 - **PROOF** test: tools/solution-map/test/fit.test.mjs::a look scales down to fit its box whole, never up
-- **PROOF** test: tools/solution-map/test/fit.test.mjs::a board's own size is the design window, or its content where that is larger
+- **PROOF** test: tools/solution-map/test/fit.test.mjs::a board is at least the design window wide, and as tall as its content
 - **PROOF** test: tools/solution-map/test/looks.test.mjs::each look in its box is laid out at its own size and scaled to fit
 - **PROOF** test: tools/solution-map/test/view.test.mjs::a design and a live page show whole in their boxes, and open enlarged
 

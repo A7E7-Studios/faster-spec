@@ -23,9 +23,9 @@ server the owner could start would ever clear it.
 
 ## What changes
 
-- **A look fits its box.** Each design and live page is laid out at its own size, at least a
-  1280 × 800 window and a board at its measured width and height where its content is larger, then
-  scaled down to show whole in its 16:10 box, never up (A look fits its box). A board's frame keeps
+- **A look fits its box.** Each design is laid out at least 1280 wide and as tall as its content,
+  measured once it loads, and each live page in a 1280 × 800 window; each is then scaled down to
+  show whole in its 16:10 box, never up (A look fits its box). A board's frame keeps
   the map's origin so the page can measure it, and still runs no script: its sandbox and its
   `Content-Security-Policy` allow the same origin and nothing else. `page/fit.mjs`,
   `page/looks.mjs`, `page/view.mjs`, `page/style.css`, `lib/server.mjs`.
@@ -38,7 +38,8 @@ server the owner could start would ever clear it.
   `page/looks.mjs`, `page/app.mjs`.
 - **Each page says why it does not show, in its own place.** The map asks each page's server once
   per origin instead of each page, and keeps what failed: nothing listens on that port, no host
-  has that name here, or no answer within 2 seconds. A page line names its server in its header,
+  has that name here, no answer within 2 seconds, or another connection failure. A certificate
+  the map's process does not trust counts as an answer, since the browser judges it. A page line names its server in its header,
   and where it does not show, its placeholder says why, which server serves it and how to start
   it, and offers Refresh where starting a server would help. The banner across the map goes (A
   page that does not answer says what serves it). `lib/build.mjs`, `lib/adapt.mjs`,
@@ -65,8 +66,9 @@ None.
 
 ## Calls for the owner
 
-- **Fit, never up, in a 1280 × 800 window.** A look scales down to show whole and never above its
-  own size; it is laid out at a desktop window or its content, whichever is larger. Basis: Figma's
+- **Fit, never up, from a 1280-wide window.** A look scales down to show whole and never above its
+  own size; a design is laid out at least as wide as a desktop window and as tall as its content,
+  a live page in a 1280 × 800 window. Basis: Figma's
   prototype embed, whose `scaling=scale-down` fits a frame without enlarging it
   (https://developers.figma.com/docs/embeds/embed-figma-prototype/,
   https://help.figma.com/hc/en-us/articles/360040318013-Present-designs-and-prototypes).

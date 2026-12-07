@@ -19,14 +19,14 @@ const theme = store.get('solution-map.theme');
 if (theme) document.documentElement.dataset.theme = theme;
 if (ui.tab === 'explore' && !location.pathname.includes('by-system') && store.get('solution-map.group') === 'system' && !ui.sel) ui.group = 'system';
 
-function render({ push = false, keepFocus = false } = {}) {
+function render({ push = false, keepSearch = false } = {}) {
   if (!vm) return;
   ui = settle(vm, ui);
   const scroll = [...root.querySelectorAll('.a-list, .a-detail')].map((el) => el.scrollTop);
   unfit();
   root.innerHTML = renderPage(vm, ui, st);
   unfit = fitLooks(root);
-  if (keepFocus) {
+  if (keepSearch) {
     const q = root.querySelector('#q');
     q.focus();
     q.setSelectionRange(q.value.length, q.value.length);
@@ -109,7 +109,7 @@ root.addEventListener('input', (e) => {
   if (e.target.id !== 'q') return;
   const q = e.target.value;
   ui = { ...ui, q, tab: q.trim() ? 'search' : (ui.tab === 'search' ? 'waiting' : ui.tab), sel: null };
-  render({ keepFocus: true });
+  render({ keepSearch: true });
 });
 
 document.addEventListener('keydown', (e) => {

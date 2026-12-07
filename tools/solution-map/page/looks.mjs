@@ -45,7 +45,7 @@ export function keepFocus(win, doc, isLook, back) {
     const a = doc.activeElement;
     if (a?.tagName !== 'IFRAME' || !isLook(a)) return;
     a.blur();
-    back()?.focus();
+    back()?.focus({ preventScroll: true });
   }, 0);
   win.addEventListener('blur', onBlur);
   return () => win.removeEventListener('blur', onBlur);

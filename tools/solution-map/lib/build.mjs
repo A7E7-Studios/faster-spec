@@ -4,17 +4,24 @@ import { buildOverview } from '../../overview/overview.mjs';
 import { adapt, emptyModel, webBase, OVERVIEW_VERSION } from './adapt.mjs';
 import { fetchRepo as fetchOne, remoteUrl } from './sources.mjs';
 
+/** A certificate this process does not trust: a server answered, and the browser judges its certificate itself. */
+const CERTIFICATE = /CERT|UNABLE_TO_VERIFY/;
+
 /**
- * What asking an address gives within 2 s: `answers` (any response at all), `no-server` (the host
- * refuses: nothing listens on that port), `no-host` (no host has that name here) or `no-answer`.
+ * What asking an address gives: `answers` (any response at all, or a certificate this process does
+ * not trust), `no-server` (the host refuses: nothing listens on that port), `no-host` (no host has
+ * that name here), `no-answer` (nothing within 2 s) or `fails` (the connection failed otherwise).
  */
 export async function probeUrl(url, get = fetch) {
   try {
     await get(url, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(2000) });
     return 'answers';
   } catch (e) {
-    const code = e?.cause?.code ?? e?.cause?.errors?.[0]?.code;
-    return code === 'ECONNREFUSED' ? 'no-server' : code === 'ENOTFOUND' ? 'no-host' : 'no-answer';
+    if (e?.name === 'TimeoutError') return 'no-answer';
+    const code = String(e?.cause?.code ?? e?.cause?.errors?.[0]?.code ?? '');
+    if (code === 'ECONNREFUSED') return 'no-server';
+    if (code === 'ENOTFOUND') return 'no-host';
+    return CERTIFICATE.test(code) ? 'answers' : 'fails';
   }
 }
 

@@ -55,7 +55,7 @@ const byDateDesc = (a, b) => (b || '').localeCompare(a || '');
  * @param {Record<string, string|null>} [ctx.webs] per repo id: its GitHub web base
  * @param {string|null} [ctx.pages] the base address a page line's path is joined to
  * @param {{ address: string, name: string, start?: string }[]} [ctx.servers] the servers the project names for its pages
- * @param {Record<string, 'answers'|'no-server'|'no-host'|'no-answer'>} [ctx.probes] per origin: what asking it gave; an origin not asked counts as answering
+ * @param {Record<string, 'answers'|'no-server'|'no-host'|'no-answer'|'fails'>} [ctx.probes] per origin: what asking it gave; an origin not asked counts as answering
  */
 export function adapt(ov, ctx = {}) {
   const repoStates = ctx.repoStates || {};
@@ -107,7 +107,7 @@ export function adapt(ov, ctx = {}) {
   };
   /**
    * A page line: where it opens and what the map found there. `opens` is `live`, `no-server`
-   * (nothing listens there), `no-host` (this computer knows no such host), `no-answer`, `app` (no
+   * (nothing listens there), `no-host` (this computer knows no such host), `no-answer`, `fails`, `app` (no
    * web address: only an application opens it, so it is never asked) or `no-base`.
    */
   const pageLook = (l) => {

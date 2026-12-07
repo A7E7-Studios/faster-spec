@@ -161,7 +161,7 @@ export const SANDBOX = { board: 'allow-same-origin', page: 'allow-scripts allow-
  * with a button over it that opens it enlarged. The frame is a picture here, out of the tab order.
  */
 function fitBox(kind, key, src, caption) {
-  return `<div class="fit" data-fit="${kind}"><iframe class="frame" sandbox="${SANDBOX[kind]}" src="${esc(src)}" title="${esc(caption)}" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>`
+  return `<div class="fit" data-fit="${kind}"><iframe class="frame" sandbox="${SANDBOX[kind]}" src="${esc(src)}" title="${esc(caption)}" loading="lazy" tabindex="-1" aria-hidden="true" inert></iframe>`
     + `<button class="enlarge" data-enlarge="${esc(key)}" data-kind="${kind}" data-src="${esc(src)}" data-caption="${esc(caption)}" aria-label="Enlarge: ${esc(caption)}"><span>⤢ Enlarge</span></button></div>`;
 }
 
@@ -186,6 +186,10 @@ function pagePlaceholder(l) {
   } else if (l.opens === 'no-answer') {
     head = 'The page doesn’t answer';
     text = `${at(l.url)} didn’t answer within 2 seconds. Check that ${who ? who + ' is running' + how : 'its server is running'}, then press Refresh.`;
+    act = true;
+  } else if (l.opens === 'fails') {
+    head = 'The page doesn’t open';
+    text = `The connection to ${at(l.url)} failed. Check that ${who ? who + ' is running' + how : 'its server is running'}, then press Refresh.`;
     act = true;
   } else {
     head = 'The page won’t open';
