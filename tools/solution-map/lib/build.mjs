@@ -1,16 +1,27 @@
-// One build of the map: fetch every repository, build the overview, ask each live page whether it
-// answers, and adapt the result into the view model.
+// One build of the map: fetch every repository, build the overview, ask the server of each live
+// page whether it answers, and adapt the result into the view model.
 import { buildOverview } from '../../overview/overview.mjs';
 import { adapt, emptyModel, webBase, OVERVIEW_VERSION } from './adapt.mjs';
 import { fetchRepo as fetchOne, remoteUrl } from './sources.mjs';
 
-/** Whether anything answers at an address within 2 s. */
-export async function probeUrl(url) {
+/** A certificate this process does not trust: a server answered, and the browser judges its certificate itself. */
+const CERTIFICATE = /CERT|UNABLE_TO_VERIFY/;
+
+/**
+ * What asking an address gives: `answers` (any response at all, or a certificate this process does
+ * not trust), `no-server` (the host refuses: nothing listens on that port), `no-host` (no host has
+ * that name here), `no-answer` (nothing within 2 s) or `fails` (the connection failed otherwise).
+ */
+export async function probeUrl(url, get = fetch) {
   try {
-    await fetch(url, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(2000) });
-    return true;
-  } catch {
-    return false;
+    await get(url, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(2000) });
+    return 'answers';
+  } catch (e) {
+    if (e?.name === 'TimeoutError') return 'no-answer';
+    const code = String(e?.cause?.code ?? e?.cause?.errors?.[0]?.code ?? '');
+    if (code === 'ECONNREFUSED') return 'no-server';
+    if (code === 'ENOTFOUND') return 'no-host';
+    return CERTIFICATE.test(code) ? 'answers' : 'fails';
   }
 }
 
@@ -18,18 +29,19 @@ export async function probeUrl(url) {
  * @param {object} o
  * @param {{ id: string, dir: string }[]} o.repos
  * @param {string|null} [o.pages] the base address of the project's pages
+ * @param {object[]|null} [o.servers] the servers the project names for its pages (`solutionMap.servers`)
  * @param {Function} [o.overview] `(repos) => overview JSON`; the kit's overview by default
  * @param {Function} [o.fetchRepo] `(dir) => { state, fetchedAt }`
- * @param {Function} [o.probe] `(url) => boolean`
+ * @param {Function} [o.probe] `(url) => what asking it gave`, as `probeUrl` says
  * @param {Function} [o.webOf] `(dir) => GitHub web base | null`
  * @returns {Promise<{ model: object, dirs: Record<string, string>, commits: Record<string, string> }>}
  */
-export async function buildMap({ repos, pages = null, overview = buildOverview, fetchRepo = fetchOne, probe = probeUrl, webOf = async (dir) => webBase(await remoteUrl(dir)), fromFile = false }) {
+export async function buildMap({ repos, pages = null, servers = null, overview = buildOverview, fetchRepo = fetchOne, probe = probeUrl, webOf = async (dir) => webBase(await remoteUrl(dir)), fromFile = false }) {
   if (fromFile) {
     // A saved overview: no repository is fetched or read; its boards are not served.
     const ov = await overview([]);
     if (ov?.version !== OVERVIEW_VERSION) return { model: emptyModel([{ kind: 'version', found: ov?.version ?? null, reads: OVERVIEW_VERSION }]), dirs: {}, commits: {} };
-    const model = adapt(ov, { pages });
+    const model = adapt(ov, { pages, servers });
     for (const f of Object.values(model.features)) for (const l of f.looks) if (l.kind === 'board') l.unserved = true;
     return { model, dirs: {}, commits: {} };
   }
@@ -49,9 +61,10 @@ export async function buildMap({ repos, pages = null, overview = buildOverview, 
   if (ov?.version !== OVERVIEW_VERSION) return plain([{ kind: 'version', found: ov?.version ?? null, reads: OVERVIEW_VERSION }]);
   const webs = Object.fromEntries(await Promise.all(present.map(async (r) => [r.id, await webOf(r.dir)])));
   const commits = Object.fromEntries((ov.repos || []).map((r) => [r.id, r.commit]));
-  const ctx = { repoStates: states, webs, pages };
-  const urls = [...new Set(Object.values(adapt(ov, ctx).features).flatMap((f) => f.looks).filter((l) => l.kind === 'page' && l.url).map((l) => l.url))];
-  const answered = await Promise.all(urls.map((u) => probe(u)));
-  const pageAnswers = Object.fromEntries(urls.map((u, i) => [u, answered[i]]));
-  return { model: adapt(ov, { ...ctx, pageAnswers }), dirs, commits };
+  const ctx = { repoStates: states, webs, pages, servers };
+  // Whether a page opens is its server's answer, the same for every path: each origin is asked once.
+  const origins = [...new Set(Object.values(adapt(ov, ctx).features).flatMap((f) => f.looks).filter((l) => l.kind === 'page' && l.origin).map((l) => l.origin))];
+  const found = await Promise.all(origins.map((o) => probe(`${o}/`)));
+  const probes = Object.fromEntries(origins.map((o, i) => [o, found[i]]));
+  return { model: adapt(ov, { ...ctx, probes }), dirs, commits };
 }

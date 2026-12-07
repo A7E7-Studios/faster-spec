@@ -9,6 +9,8 @@ export const PAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
 const VIEW = /^\/(?:$|waiting(?:\/|$)|explore(?:\/|$)|search(?:\/|$))/;
 const BOARD = /^\/board\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(specs\/[a-z0-9/-]+\/looks\/[a-z0-9-]+\.html)$/;
+/** A board's policy: sandboxed with no script, nothing loaded but its own styles and `data:` images and fonts. */
+export const BOARD_CSP = "sandbox allow-same-origin; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
 
 /**
  * A board showing only its `<section id="<id>">`, or the whole board when no id is given; null when
@@ -72,7 +74,8 @@ export function createMapServer({ build, themeFile = null, review = async () => 
         if (!body) return send(res, 404, 'text/plain', 'no such board at the commit read');
         const html = withSection(String(body), url.searchParams.get('section'));
         if (html === null) return send(res, 404, 'text/plain', 'the board has no such section');
-        return send(res, 200, TYPES['.html'], html, { 'content-security-policy': "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:" });
+        // No script runs in a board, so keeping its origin is safe, and lets the map's page measure it.
+        return send(res, 200, TYPES['.html'], html, { 'content-security-policy': BOARD_CSP });
       }
       if (p === '/theme.css') {
         const css = themeFile && fs.existsSync(themeFile) ? fs.readFileSync(themeFile) : '';

@@ -24,6 +24,27 @@ export function parseProblem(p) {
   return m ? { line: Number(m[1]), message: m[2] } : { line: null, message: String(p) };
 }
 
+/** `<scheme>://<host>[:<port>]` of an absolute address, which a server answers for; null for anything else. */
+export function originOf(address) {
+  try {
+    const u = new URL(address);
+    return u.host ? `${u.protocol}//${u.host}` : null;
+  } catch { return null; }
+}
+
+/** Whether a page line's target names its own scheme (`https://…`, `app://…`) rather than a path. */
+const hasScheme = (target) => /^[a-z][a-z0-9+.-]*:/i.test(target);
+
+/** The page lines' servers a project names, by the origin each serves: `{ name, start }`. */
+function serverIndex(list) {
+  const out = {};
+  for (const s of Array.isArray(list) ? list : []) {
+    const o = s && typeof s.address === 'string' ? originOf(s.address) : null;
+    if (o && typeof s.name === 'string' && s.name.trim()) out[o] = { name: s.name.trim(), start: typeof s.start === 'string' && s.start.trim() ? s.start.trim() : null };
+  }
+  return out;
+}
+
 const byDateDesc = (a, b) => (b || '').localeCompare(a || '');
 
 /**
@@ -33,12 +54,14 @@ const byDateDesc = (a, b) => (b || '').localeCompare(a || '');
  * @param {Record<string, {state?: string, fetchedAt?: string|null, dir?: string}>} [ctx.repoStates] per repo id: `current`, `stale` or `missing`
  * @param {Record<string, string|null>} [ctx.webs] per repo id: its GitHub web base
  * @param {string|null} [ctx.pages] the base address a page line's path is joined to
- * @param {Record<string, boolean>} [ctx.pageAnswers] per page address: whether it answered
+ * @param {{ address: string, name: string, start?: string }[]} [ctx.servers] the servers the project names for its pages
+ * @param {Record<string, 'answers'|'no-server'|'no-host'|'no-answer'|'fails'>} [ctx.probes] per origin: what asking it gave; an origin not asked counts as answering
  */
 export function adapt(ov, ctx = {}) {
   const repoStates = ctx.repoStates || {};
   const webs = ctx.webs || {};
-  const answers = ctx.pageAnswers || {};
+  const probes = ctx.probes || {};
+  const servers = serverIndex(ctx.servers);
   const repos = (ov.repos || []).map((r) => ({
     id: r.id, name: r.name, commit: r.commit,
     state: repoStates[r.id]?.state || 'current',
@@ -79,8 +102,26 @@ export function adapt(ov, ctx = {}) {
     } catch { return undefined; }
   })();
   const pageUrl = (target) => {
-    const u = /^https?:\/\//.test(target) ? target : pagesBase ? `${pagesBase}/${target.replace(/^\//, '')}` : null;
+    const u = /^https?:\/\//i.test(target) ? target : pagesBase && !hasScheme(target) ? `${pagesBase}/${target.replace(/^\//, '')}` : null;
     try { return u ? new URL(u).href : null; } catch { return null; }
+  };
+  /**
+   * A page line: where it opens and what the map found there. `opens` is `live`, `no-server`
+   * (nothing listens there), `no-host` (this computer knows no such host), `no-answer`, `fails`, `app` (no
+   * web address: only an application opens it, so it is never asked) or `no-base`.
+   */
+  const pageLook = (l) => {
+    const base = { kind: 'page', repo: l.repo, target: l.target, caption: l.caption };
+    if (hasScheme(l.target) && !/^https?:/i.test(l.target)) {
+      return { ...base, url: null, opens: 'app', server: servers[originOf(l.target)] || null };
+    }
+    const url = pageUrl(l.target);
+    if (!url) return { ...base, url: null, opens: 'no-base', server: null };
+    const u = new URL(url);
+    const origin = originOf(url);
+    const found = probes[origin] || 'answers';
+    return { ...base, url, origin, host: u.hostname, port: u.port || (u.protocol === 'https:' ? '443' : '80'),
+      opens: found === 'answers' ? 'live' : found, server: servers[origin] || null };
   };
 
   const features = {};
@@ -93,8 +134,7 @@ export function adapt(ov, ctx = {}) {
       if (l.kind === 'board') {
         return { kind: 'board', repo: l.repo, path: l.path, id: l.id, caption: l.caption, exists: l.exists !== false, src: `/board/${l.repo}/${l.path}?section=${encodeURIComponent(l.id)}` };
       }
-      const url = pageUrl(l.target);
-      return { kind: 'page', repo: l.repo, target: l.target, caption: l.caption, url, answers: url ? answers[url] !== false : false };
+      return pageLook(l);
     });
     features[c.id] = {
       id: c.id, domain: c.domain, domainTitle: domainTitle(c.domain), title: c.title, summary: c.summary || '',
@@ -138,8 +178,6 @@ export function adapt(ov, ctx = {}) {
   const broken = ids.filter((k) => features[k].problems.length);
   if (broken.length) banners.push({ kind: 'format', features: broken.map((k) => ({ id: k, title: features[k].title })) });
   if (pagesBase === undefined) banners.push({ kind: 'pages-address', value: ctx.pages });
-  const down = [...new Set(Object.values(features).flatMap((f) => f.looks).filter((l) => l.kind === 'page' && l.url && !l.answers).map((l) => new URL(l.url).origin))];
-  if (down.length) banners.push({ kind: 'pages', origins: down });
 
   return {
     generatedAt: ov.generatedAt || null,

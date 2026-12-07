@@ -85,6 +85,21 @@ export function reviewStarted(vm, id) {
     + '<div class="s-faint">When you are done, press Copy for agent in CueReview and give it to a triage session.</div></div>';
 }
 
+/**
+ * A look enlarged: the body of the dialog the page opens over itself, the look a picture in it. A
+ * design fits the window and can show at its own size; a live page fills the window, and opens in
+ * a tab of its own to be used.
+ * @param {{ kind: 'board'|'page', src: string, caption: string }} look
+ */
+export function viewerBody(look) {
+  const design = look.kind === 'board';
+  return `<div class="v-head"><span class="v-kind">${design ? 'Design' : 'Live page'}</span><h2 class="v-title" id="viewer-title">${esc(look.caption)}</h2><span class="s-sp"></span>`
+    + (design ? '<button class="s-btn" data-v="size" aria-pressed="false" hidden>Actual size</button>'
+      : `<a class="s-btn" href="${esc(look.src)}" target="_blank" rel="noopener">Open in a new tab ↗</a>`)
+    + '<button class="s-btn" data-v="close">✕ Close <kbd>Esc</kbd></button></div>'
+    + `<div class="v-stage${design ? '' : ' live'}"><iframe class="frame" sandbox="${SANDBOX[design ? 'board' : 'page']}" src="${esc(look.src)}" title="${esc(look.caption)}" tabindex="-1"></iframe></div>`;
+}
+
 /* ---------- pieces ---------- */
 
 function topBar(vm, ui, st) {
@@ -109,9 +124,6 @@ export function banners(vm) {
       act = '<button class="s-btn" data-act="refresh">Try again</button>';
     } else if (b.kind === 'missing') {
       text = `Repository <b>${esc(b.repo)}</b> isn’t on this computer${b.dir ? `: nothing at <span class="mono">${esc(b.dir)}</span>` : ''}. The map shows the others. Clone it there, or start the map with <span class="mono">--repo ${esc(b.repo)}=&lt;folder&gt;</span>.`;
-    } else if (b.kind === 'pages') {
-      text = `The live pages don’t open: nothing answers at ${b.origins.map((o) => `<span class="mono">${esc(o)}</span>`).join(', ')}. The designs still show. Start the project’s dev server, then press Refresh.`;
-      act = '<button class="s-btn" data-act="refresh">Refresh</button>';
     } else if (b.kind === 'pages-address') {
       text = `The address for the project’s pages, <span class="mono">${esc(b.value)}</span>, isn’t a web address (<span class="mono">http://…</span> or <span class="mono">https://…</span>), so no live page shows. The designs still show. Correct <span class="mono">solutionMap.pages</span> or <span class="mono">--pages</span>.`;
     } else if (b.kind === 'format') {
@@ -141,18 +153,65 @@ function tabs(vm, ui, found) {
   return `<nav class="s-tabs">${tab('waiting', 'Waiting for you', vm.waiting.length)}${tab('explore', 'Explore', vm.totals.features)}${ui.q ? tab('search', `Results for “${esc(ui.q)}”`, found.length) : ''}</nav>`;
 }
 
+/** What a frame may do: a board runs nothing and is read only to be measured; a live page is the app. */
+export const SANDBOX = { board: 'allow-same-origin', page: 'allow-scripts allow-forms allow-same-origin' };
+
+/**
+ * A look in its box: laid out in a desktop window and scaled down to fit (looks.mjs measures it),
+ * with a button over it that opens it enlarged. The frame is a picture here, out of the tab order.
+ */
+function fitBox(kind, key, src, caption) {
+  return `<div class="fit" data-fit="${kind}"><iframe class="frame" sandbox="${SANDBOX[kind]}" src="${esc(src)}" title="${esc(caption)}" loading="lazy" tabindex="-1" aria-hidden="true" inert></iframe>`
+    + `<button class="enlarge" data-enlarge="${esc(key)}" data-kind="${kind}" data-src="${esc(src)}" data-caption="${esc(caption)}" aria-label="Enlarge: ${esc(caption)}"><span>⤢ Enlarge</span></button></div>`;
+}
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** In place of a page that won't open: what happened at its address, the server it needs, and what to do. */
+function pagePlaceholder(l) {
+  const who = l.server?.name ? esc(l.server.name) : null;
+  const how = l.server?.start ? ` with <span class="mono">${esc(l.server.start)}</span>` : '';
+  const at = (u) => `<span class="mono">${esc(u)}</span>`;
+  let head, text, act = false;
+  if (l.opens === 'app') {
+    head = `Seen in ${who || 'the application'}`;
+    text = `${at(l.target)} isn’t a web address, so no browser opens it. See it in ${who ? who + how : 'the application that serves it'}.`;
+  } else if (l.opens === 'no-host') {
+    head = 'No browser here opens it';
+    text = `This computer knows no host named ${at(l.host)}, so ${at(l.url)} doesn’t open here. ${who ? `See it in ${who}${how}.` : 'If it is an application’s own address, see it in that application.'}`;
+  } else if (l.opens === 'no-server') {
+    head = `${who ? cap(who) : 'Its server'} isn’t running`;
+    text = `Nothing answers at ${at(l.url)}: no server runs on port ${esc(l.port)} of ${esc(l.host)}. Start ${who ? who + how : 'the server that serves it'}, then press Refresh.`;
+    act = true;
+  } else if (l.opens === 'no-answer') {
+    head = 'The page doesn’t answer';
+    text = `${at(l.url)} didn’t answer within 2 seconds. Check that ${who ? who + ' is running' + how : 'its server is running'}, then press Refresh.`;
+    act = true;
+  } else if (l.opens === 'fails') {
+    head = 'The page doesn’t open';
+    text = `The connection to ${at(l.url)} failed. Check that ${who ? who + ' is running' + how : 'its server is running'}, then press Refresh.`;
+    act = true;
+  } else {
+    head = 'The page won’t open';
+    text = `It names ${at(l.target)}, and the project names no address for its pages (<span class="mono">solutionMap.pages</span>).`;
+  }
+  return `<div class="notyet"><div><b>${head}</b>${text}${act ? '<span class="na"><button class="s-btn" data-act="refresh">Refresh</button></span>' : ''}</div></div>`;
+}
+
 function looksBlock(f, inReview) {
   if (!f.looks.length) return '<p class="s-faint">This feature has no looks: it has no screens.</p>';
-  const figs = f.looks.map((l) => {
+  const figs = f.looks.map((l, i) => {
+    const key = `${f.id}#${i}`;
     if (l.kind === 'board') {
       const body = l.unserved ? '<div class="notyet"><div><b>The board isn’t served</b>This map runs from a saved overview, so it reads no repository. Start it with the repositories to see the design.</div></div>'
-        : l.exists ? `<iframe class="frame" sandbox src="${esc(l.src)}" title="${esc(l.caption)}" loading="lazy"></iframe>` : `<div class="notyet"><div><b>The board isn’t in the repository</b>${esc(l.path)} has no section “${esc(l.id)}”.</div></div>`;
+        : l.exists ? fitBox('board', key, l.src, l.caption) : `<div class="notyet"><div><b>The board isn’t in the repository</b>${esc(l.path)} has no section “${esc(l.id)}”.</div></div>`;
       return `<figure class="look"><div class="lt">Design</div>${body}<figcaption>${esc(l.path.replace(/^.*\/looks\//, 'looks/'))}#${esc(l.id)} — ${esc(l.caption)}</figcaption></figure>`;
     }
-    if (!l.url || !l.answers) {
-      return `<figure class="look"><div class="lt">Live page</div><div class="notyet"><div><b>The page won’t open</b>${l.url ? `Nothing answers at <span class="mono">${esc(l.url)}</span>. Start the project’s dev server and press Refresh.` : `It names <span class="mono">${esc(l.target)}</span>, and the project names no address for its pages (<span class="mono">solutionMap.pages</span>).`}</div></div><figcaption>page: ${esc(l.target)} — ${esc(l.caption)}</figcaption></figure>`;
+    const server = l.server?.name ? ` <span class="s-faint">${esc(l.server.name)}</span>` : '';
+    if (l.opens !== 'live') {
+      return `<figure class="look"><div class="lt">Live page${server}</div>${pagePlaceholder(l)}<figcaption>page: ${esc(l.target)} — ${esc(l.caption)}</figcaption></figure>`;
     }
-    return `<figure class="look"><div class="lt">Live page <span class="live">live</span></div><iframe class="frame" sandbox="allow-scripts allow-forms allow-same-origin" src="${esc(l.url)}" title="${esc(l.caption)}" loading="lazy"></iframe><figcaption>page: ${esc(l.url)} — ${esc(l.caption)}</figcaption></figure>`;
+    return `<figure class="look"><div class="lt">Live page <span class="live">live</span>${server}</div>${fitBox('page', key, l.url, l.caption)}<figcaption>page: ${esc(l.url)} — ${esc(l.caption)}</figcaption></figure>`;
   });
   if (inReview && !f.looks.some((l) => l.kind === 'page')) figs.push('<figure class="look"><div class="lt">Built</div><div class="notyet"><div><b>No image of the built feature</b>See it where the review note says.</div></div><figcaption>&nbsp;</figcaption></figure>');
   return `<div class="pair ${figs.length === 1 ? 'one' : ''}">${figs.join('')}</div>`;

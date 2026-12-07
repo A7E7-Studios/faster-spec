@@ -1,5 +1,6 @@
 // The page in the browser: loads the map, keeps the state in the address, and wires the events.
 import { renderPage, parseLocation, pathFor, settle, esc } from './view.mjs';
+import { fitLooks, openViewer, keepFocus } from './looks.mjs';
 
 /** A request only the map's own page may make (see lib/server.mjs). */
 const post = (url) => fetch(url, { method: 'POST', headers: { 'x-solution-map': '1' } });
@@ -8,6 +9,7 @@ const root = document.getElementById('app');
 let vm = null;
 let ui = parseLocation(location.pathname, location.search);
 const st = { refreshing: false };
+let unfit = () => {};
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -17,12 +19,14 @@ const theme = store.get('solution-map.theme');
 if (theme) document.documentElement.dataset.theme = theme;
 if (ui.tab === 'explore' && !location.pathname.includes('by-system') && store.get('solution-map.group') === 'system' && !ui.sel) ui.group = 'system';
 
-function render({ push = false, keepFocus = false } = {}) {
+function render({ push = false, keepSearch = false } = {}) {
   if (!vm) return;
   ui = settle(vm, ui);
   const scroll = [...root.querySelectorAll('.a-list, .a-detail')].map((el) => el.scrollTop);
+  unfit();
   root.innerHTML = renderPage(vm, ui, st);
-  if (keepFocus) {
+  unfit = fitLooks(root);
+  if (keepSearch) {
     const q = root.querySelector('#q');
     q.focus();
     q.setSelectionRange(q.value.length, q.value.length);
@@ -75,7 +79,11 @@ function toast(msg) {
 root.addEventListener('click', (e) => {
   const el = (sel) => e.target.closest(sel);
   let x;
-  if ((x = el('[data-review]'))) {
+  if ((x = el('[data-enlarge]'))) {
+    const key = x.dataset.enlarge;
+    openViewer(document, { kind: x.dataset.kind, src: x.dataset.src, caption: x.dataset.caption },
+      () => root.querySelector(`[data-enlarge="${CSS.escape(key)}"]`));
+  } else if ((x = el('[data-review]'))) {
     const id = x.dataset.review;
     x.disabled = true;
     post('/api/review').then((r) => r.json()).then((r) => {
@@ -101,11 +109,12 @@ root.addEventListener('input', (e) => {
   if (e.target.id !== 'q') return;
   const q = e.target.value;
   ui = { ...ui, q, tab: q.trim() ? 'search' : (ui.tab === 'search' ? 'waiting' : ui.tab), sel: null };
-  render({ keepFocus: true });
+  render({ keepSearch: true });
 });
 
 document.addEventListener('keydown', (e) => {
-  if (!vm) return;
+  // An enlarged look keeps the keys: the page's shortcuts wait behind it.
+  if (!vm || document.querySelector('dialog.viewer[open]')) return;
   if (e.target.id === 'q' && e.key === 'Escape') { go({ q: '', tab: 'waiting', sel: null }); return; }
   if (e.target.closest?.('input, textarea, select')) return;
   if (e.key === '/') { e.preventDefault(); root.querySelector('#q')?.focus(); return; }
@@ -116,6 +125,11 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('popstate', () => { ui = parseLocation(location.pathname, location.search); render(); });
+
+// A live page in its box may take focus as it loads; the keyboard comes back to where it was.
+let lastFocus = null;
+document.addEventListener('focusin', (e) => { if (e.target.tagName !== 'IFRAME') lastFocus = e.target; });
+keepFocus(window, document, (f) => !!f.closest('.fit'), () => (lastFocus?.isConnected ? lastFocus : null));
 
 // Opening the page fetches every repository again, as Refresh does.
 load('/api/refresh', 'POST');

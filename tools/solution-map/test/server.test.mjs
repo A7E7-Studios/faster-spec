@@ -4,8 +4,8 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildMap } from '../lib/build.mjs';
-import { createMapServer, withSection, PAGE_DIR } from '../lib/server.mjs';
+import { buildMap, probeUrl } from '../lib/build.mjs';
+import { createMapServer, withSection, PAGE_DIR, BOARD_CSP } from '../lib/server.mjs';
 import http from 'node:http';
 import { reviewCommand, startReview } from '../lib/review.mjs';
 import { EventEmitter } from 'node:events';
@@ -191,7 +191,10 @@ test('a board section is served from the board by its id', () => withTmp(async (
     const url = `${s.base}/board/app/specs/editing/offline-edits/looks/offline-banner.html`;
     const r = await fetch(`${url}?section=banner`);
     assert.equal(r.status, 200);
-    assert.match(r.headers.get('content-security-policy'), /^sandbox;/);
+    // Sandboxed with its origin kept, so the map's page can measure it, and no script, so it can do nothing with it.
+    assert.equal(r.headers.get('content-security-policy'), BOARD_CSP);
+    assert.match(BOARD_CSP, /^sandbox allow-same-origin; default-src 'none';/);
+    assert.doesNotMatch(BOARD_CSP, /allow-scripts|script-src/);
     const html = await r.text();
     // Every other section hides; the chosen one's own nested sections do not.
     assert.ok(html.includes('<style>section:not(#banner):not(#banner section):not(:has(#banner)){display:none!important}</style></head>'));
@@ -202,6 +205,53 @@ test('a board section is served from the board by its id', () => withTmp(async (
     assert.equal(withSection('<section data-id="a">x</section>', 'a'), null, 'only an id attribute names a section');
   } finally { await s.close(); }
 }));
+
+test("each page's server is asked once, and what it answered says why", async () => {
+  // A server that answers, and a port where nothing listens any more.
+  const up = http.createServer((q, s) => s.end('ok'));
+  await new Promise((r) => up.listen(0, '127.0.0.1', r));
+  const closed = http.createServer();
+  await new Promise((r) => closed.listen(0, '127.0.0.1', r));
+  const closedPort = closed.address().port;
+  await new Promise((r) => closed.close(r));
+  try {
+    assert.equal(await probeUrl(`http://127.0.0.1:${up.address().port}/`), 'answers');
+    assert.equal(await probeUrl(`http://127.0.0.1:${closedPort}/`), 'no-server');
+  } finally { await new Promise((r) => up.close(r)); }
+  // How fetch fails says why: a name no host has, a refusal from one of several addresses, anything else.
+  const failing = (cause) => async () => { throw Object.assign(new TypeError('fetch failed'), { cause }); };
+  assert.equal(await probeUrl('http://app.localhost/', failing({ code: 'ENOTFOUND' })), 'no-host');
+  assert.equal(await probeUrl('http://localhost:5173/', failing({ errors: [{ code: 'ECONNREFUSED' }] })), 'no-server');
+  assert.equal(await probeUrl('http://10.0.0.1/', async () => { throw new DOMException('timed out', 'TimeoutError'); }), 'no-answer');
+  // A certificate this process does not trust: a server answered, and the browser judges it.
+  for (const code of ['DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'ERR_TLS_CERT_ALTNAME_INVALID']) {
+    assert.equal(await probeUrl('https://localhost:8443/', failing({ code })), 'answers', code);
+  }
+  // Any other failure is no timeout, and says so.
+  assert.equal(await probeUrl('http://localhost:5173/', failing({ code: 'ECONNRESET' })), 'fails');
+  assert.equal(await probeUrl('http://localhost:5173/', async () => { throw new TypeError('fetch failed'); }), 'fails');
+
+  // Two pages on one server and one that is no web address: the server is asked once, the other never.
+  const asked = [];
+  const ov = {
+    version: 3, generatedAt: null, repos: [{ id: 'app', name: 'app', commit: 'a'.repeat(40) }],
+    domains: [{ id: 'editing', title: 'Editing', purpose: '' }], systems: [], changes: [], uncovered: [],
+    capabilities: [{ id: 'editing/x', domain: 'editing', title: 'X', review: 'unreviewed', systems: [], sides: [{ repo: 'app', spec: 'specs/editing/x/spec.md', code: [] }], requirements: [], looks: [
+      { repo: 'app', kind: 'page', target: '/notes/a', caption: 'a' },
+      { repo: 'app', kind: 'page', target: 'http://localhost:5173/notes/b', caption: 'b' },
+      { repo: 'app', kind: 'page', target: 'app://localhost/', caption: 'c' },
+    ] }],
+  };
+  const { model } = await buildMap({
+    repos: [{ id: 'app', dir: 'unused' }], pages: 'http://localhost:5173', overview: () => ov,
+    fetchRepo: async () => ({ state: 'current', fetchedAt: null }), webOf: async () => null,
+    probe: async (u) => { asked.push(u); return 'no-server'; },
+    servers: [{ address: 'http://localhost:5173', name: 'the notes app', start: 'npm run dev' }],
+  });
+  assert.deepEqual(asked, ['http://localhost:5173/']);
+  assert.deepEqual(model.features['editing/x'].looks.map((l) => [l.opens, l.server?.name ?? null]), [['no-server', 'the notes app'], ['no-server', 'the notes app'], ['app', null]]);
+  assert.deepEqual(model.banners, []);
+});
 
 test('a repository that cannot be fetched keeps its last fetch, with a banner', () => withTmp(async (tmp) => {
   const { work } = repoPair(tmp, 'app');
