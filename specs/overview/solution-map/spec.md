@@ -138,8 +138,8 @@ needs a closer look.
 
 #### Scenario: A look fits its box
 - **WHEN** a feature's Looks show
-- **THEN** each design and live page is laid out at its own size, at least a window of 1280 × 800,
-  and scaled down to show whole in its box, never up
+- **THEN** each design is laid out at its own size, at least a window of 1280 × 800, each live page
+  in that window, and each is scaled down to show whole in its box, never up
 - **PROOF** test: tools/solution-map/test/fit.test.mjs::a look scales down to fit its box whole, never up
 - **PROOF** test: tools/solution-map/test/fit.test.mjs::a board's own size is the design window, or its content where that is larger
 - **PROOF** test: tools/solution-map/test/looks.test.mjs::each look in its box is laid out at its own size and scaled to fit
