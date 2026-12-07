@@ -55,12 +55,13 @@ export async function main(argv) {
     const config = readConfig(root);
     o.config = config;
     o.pages ??= config?.solutionMap?.pages ?? null;
+    o.servers = config?.solutionMap?.servers ?? null;
     if (o.from) {
       if (o.repoArgs.length) throw new Error('--from and --repo do not go together');
       const file = path.resolve(o.from);
       JSON.parse(fs.readFileSync(file, 'utf8'));
       repos = [];
-      o.build = () => buildMap({ repos: [], pages: o.pages, overview: () => JSON.parse(fs.readFileSync(file, 'utf8')), fromFile: true });
+      o.build = () => buildMap({ repos: [], pages: o.pages, servers: o.servers, overview: () => JSON.parse(fs.readFileSync(file, 'utf8')), fromFile: true });
     } else repos = resolveRepos({ args: o.repoArgs, config, root });
   } catch (e) {
     console.error(`solution-map: ${e.message}\n${USAGE}`);
@@ -68,7 +69,7 @@ export async function main(argv) {
   }
   const reviewCmd = reviewCommand({ config: o.config });
   const { listen, refresh } = createMapServer({
-    build: o.build || (() => buildMap({ repos, pages: o.pages })),
+    build: o.build || (() => buildMap({ repos, pages: o.pages, servers: o.servers })),
     themeFile: path.join(root, 'kit-pages', 'theme.css'),
     review: () => startReview(reviewCmd),
   });

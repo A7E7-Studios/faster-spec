@@ -33,6 +33,17 @@ Exit: **2** on a usage error or a port it cannot listen on; otherwise it runs un
 `%LOCALAPPDATA%\Programs\CueReview\cuereview.exe` on Windows, the CueReview app on macOS,
 `cuereview` on PATH on Linux.
 
+`servers`, optional, names what serves the project's pages, so a page that won't open says what to
+start:
+
+```json
+{ "solutionMap": { "servers": [{ "address": "http://localhost:5173", "name": "the notes app", "start": "npm run dev" }] } }
+```
+
+`address` is matched by its origin (`<scheme>://<host>[:<port>]`), so one entry covers every page
+there, an application's own address (`app://localhost`) included; `name` is how the page says it;
+`start`, optional, is the command shown. An entry without an address or a name is skipped.
+
 ## What one build does
 
 On start, on opening the page and on Refresh:
@@ -43,7 +54,9 @@ On start, on opening the page and on Refresh:
 2. **Build** the overview in the process (`buildOverview` from `tools/overview`) over every
    repository that is not missing, at `origin/main`. Another version than 3 gives a banner and an
    empty map.
-3. **Ask** each Looks page address once whether it answers (`HEAD`, 2 s).
+3. **Ask** the server of each Looks page once whether it answers (`HEAD` on its origin, 2 s): it
+   answers, nothing listens on that port (`ECONNREFUSED`), no host has that name here
+   (`ENOTFOUND`), or no answer. A page that names no web address (`app://…`) is never asked.
 4. **Adapt** the index into the view model the page draws (`lib/adapt.mjs`, the only code that
    reads the overview's fields).
 
@@ -54,15 +67,21 @@ On start, on opening the page and on Refresh:
 | `solution-map.mjs` | the command line |
 | `lib/sources.mjs` | naming, fetching and reading the repositories |
 | `lib/build.mjs` | one build: fetch, overview, page probes, adapt |
-| `lib/adapt.mjs` | the overview's JSON to the view model: features, the queue, the groups, links, banners |
+| `lib/adapt.mjs` | the overview's JSON to the view model: features, the queue, the groups, links, each page's state and server, banners |
 | `lib/review.mjs` | Start review: where CueReview is, and opening it detached |
 | `lib/server.mjs` | the HTTP server: the page, `GET /api/map`, `POST /api/refresh`, `POST /api/review`, `GET /board/<repo>/<path>?section=<id>`; a POST needs the header `x-solution-map: 1`, which only the map's own page sends |
-| `page/` | the page: `index.html`, `style.css`, `view.mjs` (pure HTML from the view model), `app.mjs` (events and the address) |
+| `page/` | the page: `index.html`, `style.css`, `view.mjs` (pure HTML from the view model), `fit.mjs` (a look's size and scale), `looks.mjs` (looks fitted to their boxes, and one enlarged), `app.mjs` (events and the address) |
 
 - **Addresses**: `/waiting/<feature>`, `/explore/<feature>`, `/explore/by-system/<system>/<feature>`,
   `/search/<feature>?q=<text>`; a feature id is `<domain>/<capability>`.
 - **Boards** come from git at the commit read, showing only the section with the id, in a sandboxed
-  frame that runs no script.
+  frame that runs no script and keeps the map's origin, so the page can measure it.
+- **Looks** are pictures. Each is laid out in a 1280 × 800 window, a board then at its measured
+  size (wider or taller when its content is), and scaled down to show whole in its 16:10 box,
+  never up. Enlarge opens it in a modal `<dialog>` over the page: a board fitted to the window,
+  or at its own size; a live page at the window's size, with a link to open it in a tab of its
+  own. A look's frame takes no pointer, and focus an app in it takes as it loads comes back
+  (the frame blurred, then the element that had it).
 - **Links** go to GitHub at the commit read, for a repository whose `origin` is on GitHub; any
   other repository gets plain text.
 - **Theme**: light and dark follow the system; the page's toggle is kept in the browser. A project
@@ -79,4 +98,6 @@ The adapter and view tests run on a sample index held to the overview's schema
 (`test/fixtures/overview-v3.json`, checked with the overview's own `test/schema.mjs`). The server
 tests build bare origins and clones and push to them; the board test runs the kit's overview on a
 spec there, the others a stand-in that reports only each repository's commit, so a fetch's effect
-is seen alone.
+is seen alone. The looks tests drive `page/looks.mjs` through a stand-in for the few parts of the
+DOM it uses (a dialog, a frame whose document measures as given, a resize observer, the window's
+`blur`); what a browser does itself, Esc closing a modal dialog, is the stand-in's `close()`.

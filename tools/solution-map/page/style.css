@@ -93,9 +93,30 @@ figure.look { margin: 0; min-width: 0; }
 .look .lt { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
 .look .live { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ok); background: var(--ok-bg); padding: 1px 6px; border-radius: 4px; }
 .look figcaption { font: 11px/1.4 var(--mono); color: var(--text-3); margin-top: 6px; overflow-wrap: anywhere; }
-.frame { display: block; width: 100%; aspect-ratio: 16/10; border: 1px solid var(--edge); border-radius: 8px; background: var(--sheet); }
-.notyet { aspect-ratio: 16/10; border: 1.5px dashed var(--line-2); border-radius: 8px; display: grid; place-items: center; text-align: center; color: var(--text-3); padding: 16px; background: var(--panel); font-size: 12.5px; }
+/* A look in its box: laid out at its own size, scaled down to show whole (looks.mjs sets the size and transform). */
+.fit { position: relative; aspect-ratio: 16/10; overflow: hidden; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); }
+.frame { position: absolute; left: 0; top: 0; display: block; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; background: var(--sheet); pointer-events: none; }
+.enlarge { position: absolute; inset: 0; width: 100%; border: 0; border-radius: 8px; padding: 8px; background: transparent; cursor: zoom-in; display: flex; align-items: flex-end; justify-content: flex-end; }
+.enlarge span { font-size: 11.5px; font-weight: 700; color: var(--text-2); background: var(--sheet); border: 1px solid var(--edge); border-radius: 6px; padding: 2px 8px; box-shadow: 0 2px 6px var(--shadow-c); }
+.enlarge:hover, .enlarge:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.enlarge:hover span, .enlarge:focus-visible span { color: var(--accent-text); border-color: var(--accent); }
+.enlarge:focus-visible { outline-offset: -3px; }
+.notyet { aspect-ratio: 16/10; border: 1.5px dashed var(--line-2); border-radius: 8px; display: grid; place-items: center; text-align: center; color: var(--text-3); padding: 16px; background: var(--panel); font-size: 12.5px; overflow: auto; }
 .notyet b { display: block; color: var(--text-2); font-size: 13px; margin-bottom: 4px; }
+.notyet .na { display: flex; justify-content: center; margin-top: 8px; }
+.s-btn[hidden] { display: none; }
+
+/* A look enlarged over the page. */
+dialog.viewer { position: fixed; inset: 16px; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 1px solid var(--edge); border-radius: 12px; background: var(--sheet); color: var(--text); flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px var(--shadow-c); }
+dialog.viewer[open] { display: flex; }
+dialog.viewer::backdrop { background: rgba(10, 12, 20, .6); }
+.v-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--edge); }
+.v-kind { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); white-space: nowrap; }
+.v-title { margin: 0; min-width: 0; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--panel); }
+.v-stage.actual { overflow: auto; }
+.v-stage.live .frame { position: static; width: 100%; height: 100%; }
+a.s-btn { text-decoration: none; }
 .box { border: 1px solid var(--edge); border-radius: 10px; padding: 12px 14px; background: var(--sheet); }
 .box + .box { margin-top: 10px; }
 .box .bh { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 6px; }
