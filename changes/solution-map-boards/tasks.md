@@ -22,7 +22,7 @@ task (4.1) closes every group.
 ## 3. What serves a page
 
 - [x] 3.1 One probe per origin, and why it failed: no server, no host, no answer, a failed connection; an untrusted certificate counts as an answer (`lib/build.mjs`); test: tools/solution-map/test/server.test.mjs::each page's server is asked once, and what it answered says why
-- [x] 3.2 `solutionMap.servers` read and matched by origin (`solution-map.mjs`, `lib/adapt.mjs`); test: tools/solution-map/test/server.test.mjs::each page's server is asked once, and what it answered says why
+- [x] 3.2 `solutionMap.servers` matched by origin, an entry without an absolute address or a name skipped (`lib/adapt.mjs`); test: tools/solution-map/test/server.test.mjs::each page's server is asked once, and what it answered says why
 - [x] 3.3 Each page's placeholder says why, names its server and offers Refresh; the pages banner goes (`page/view.mjs`); test: tools/solution-map/test/view.test.mjs::a page that does not answer becomes a placeholder naming its server, on its feature only
 - [x] 3.4 An address that is not a web address is never asked or joined, and says where to see it; test: tools/solution-map/test/view.test.mjs::a page no browser can open says where to see it
 
