@@ -25,7 +25,7 @@ change on its branch, AGENTS.md, and the `design` block of `tools/gate/config.js
    `../spec/templates/waiting-for-you.md` says. Nothing seen or heard is built before the pick; the
    technical design and the rest of the build go on.
 4. **Keep the answer**: write the owner's words into `look.md` and commit before anything else. A
-   mix or a comment is redrawn and shown again. The pick becomes the board beside the spec with
+   mix or a comment is redrawn and shown again; one that changes behaviour changes the spec too. The pick becomes the board beside the spec with
    its `## Looks` lines, and `look.md` says `picked`.
 
 ## Technical design
@@ -33,6 +33,7 @@ change on its branch, AGENTS.md, and the `design` block of `tools/gate/config.js
 1. `design.md` from its template, when how to build it needs deciding: the simplest way that
    reuses what is there, each decision settled by the platform's or the library's own
    documentation. `tasks.md` when the work takes more than one step.
-2. A decision that is the owner's by spec's step 2 is asked; every other one is yours, in the
-   Decisions table.
+2. A decision that is the owner's by spec's step 2 is asked, and its answer goes into the
+   proposal's Settled questions and, where it changes a requirement, the spec. Every other one is
+   yours, in the Decisions table.
 3. Commit, push and go on to **ship**. The technical design waits for no approval.

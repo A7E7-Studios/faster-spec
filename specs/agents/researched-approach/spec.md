@@ -15,7 +15,8 @@ When you ask for a change, the agent first finds out how the question is already
 own product, in comparable products and in the field's standard. It then brings you one approach, in
 the simplest shape that does the job, to confirm or comment on. You are asked only the decisions
 that are yours to take; everything else is decided, listed with the reason, and yours to overrule.
-Your go-ahead carries the change to its merge: on the way you only pick its look.
+Your go-ahead carries the change to its merge: on the way you pick its look, and are asked only
+what is yours to decide or to merge.
 
 ## Requirements
 
@@ -86,8 +87,9 @@ where rounds of questions take days.
 ### Requirement: The go-ahead carries the change to its merge
 When the owner has confirmed the approach, the skills SHALL take the change through its design,
 build and review to the merge without asking for a further go-ahead, the technical design's
-included, and SHALL stop only for the pick of a look, a decision that is the owner's or a merge
-that is the owner's, because an approval that never changes anything only makes the owner wait.
+included, and SHALL stop only for the pick of a look, a decision or a merge that is the owner's,
+the owner's hold, or a review that does not end, because an approval that never changes anything
+only makes the owner wait.
 
 #### Scenario: What stops a confirmed change
 | Reached | The change |
@@ -96,6 +98,8 @@ that is the owner's, because an approval that never changes anything only makes 
 | a look is drawn | waits for the pick; what is neither seen nor heard goes on |
 | the technical design is written | goes on to the build |
 | the technical design opens a decision that is the owner's | asks that one question |
+| the review keeps a blocker or a major open past the rounds the ship skill allows | stops, with each open finding listed for the owner |
+| the owner put the pull request on hold | stops until the owner lifts it |
 | the pull request touches a protected path | waits for the owner to merge it |
 
 #### Scenario: A request for the spec alone stops at the spec

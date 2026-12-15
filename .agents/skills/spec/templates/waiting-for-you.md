@@ -19,7 +19,8 @@ with this block:
 - Questions are numbered across the change (Q1, Q2, … never restarting), the card's header
   `Q<n>`. The go-ahead and a request to act for you (an install, a download) carry no number.
 
-A harness without a question tool gets each question as text, every option a list item of its own:
+Without a question tool, the question in full takes the item's place in the block, every option a
+list item of its own:
 
 ```
 **Q1 <title>**: <the question>

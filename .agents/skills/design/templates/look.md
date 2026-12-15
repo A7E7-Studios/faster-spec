@@ -34,9 +34,9 @@ Once picked, the board: `specs/<domain>/<capability>/looks/<name>.html`, self-co
 
 ## States
 
-Only with a profile (`design.profiles`) and a new component. The board shows each new component in
-every state of the profile's list that applies, and a screen whose layout changes with its width
-at the profile's narrowest width too.
+Only with a profile (`design.profiles`). The board shows a screen whose layout changes with its
+width at the profile's narrowest width too, and each new component in every state of the profile's
+list that applies; the table lists the new components, and goes without one.
 
 | Component | States on the board | States that do not apply, and why |
 |---|---|---|
