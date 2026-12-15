@@ -1,12 +1,12 @@
 ---
 name: ship
-description: Build an approved change end to end and merge it - worktree, sub-agents per independent task, existing code reused before new code is written, a test per scenario, the suites AGENTS.md names, docs, the review reset, the formality gate, a self-check of the whole change, a draft pull request, review rounds by fresh sub-agents until one finds no blocker or major, every finding fixed or answered and the fixes self-checked, the branch brought up to date with main, then a squash merge. Use when the owner says to build, implement, ship or merge a specified change, a refactor, tooling or docs change that needs no change folder, or a results branch from triage.
+description: Build an approved change end to end and merge it - worktree, sub-agents per independent task, existing code reused before new code is written, a test per scenario, the suites AGENTS.md names, docs, the review reset, the formality gate, a self-check of the whole change, a draft pull request, review rounds by fresh sub-agents, each next one decided by the fixes, every finding fixed or answered and the fixes self-checked, the branch brought up to date with main, then a squash merge. Use when the owner says to build, implement, ship or merge a specified change, a refactor, tooling or docs change that needs no change folder, or a results branch from triage.
 ---
 
 # Ship a change
 
-You coordinate; sub-agents may do the work. You merge only when the gate, the suites and an
-independent review are clean. Formats: `specs/README.md`, `changes/README.md`.
+You coordinate; sub-agents may do the work. You merge only when the gate and the suites are clean
+and the independent review has ended (§5.4). Formats: `specs/README.md`, `changes/README.md`.
 
 ## 1. Start
 
@@ -94,10 +94,10 @@ A change with a side in the other repository: open both pull requests, each link
 1. A **fresh** reviewer that wrote none of the code: a new sub-agent, or, where there are none, a
    separate headless run (`claude -p`, `codex exec`). Its brief: read
    `.agents/skills/ship/review-checklist.md` and follow it; the worktree path, the pull request
-   number (both, for a change across repositories), the change id; from round 2, the previous
-   findings and follow-ups, how each was resolved, and the head last reviewed. A gate failure
-   other than `protected` is a blocker; `protected` only means the owner merges, and is no
-   finding. It changes nothing.
+   number (both, for a change across repositories), the change id, the round's number; from round
+   2, the previous findings and follow-ups, how each was resolved, and the head last reviewed. A
+   gate failure other than `protected` is a blocker; `protected` only means the owner merges, and
+   is no finding. It changes nothing.
 2. Every finding, a follow-up included: **fix** it, or **answer** it with a reason that cites the
    code, a scenario or a rule. An answer is for a finding that is wrong; work you would rather skip
    is no reason.
@@ -107,14 +107,20 @@ A change with a side in the other repository: open both pull requests, each link
    `## Review`:
    `R1 F2 [minor] <finding> → fixed`, or `→ answered: <reason>`. Name no commit there:
    `## Tests` names the head, once.
-4. Review again with a fresh reviewer, round by round, while the last round returns
-   `Verdict: fail` (a `blocker` or `major` open). A round that passes ends the review: fix or
-   answer its follow-ups without another round, with one exception. When those fixes, what their
-   self-check fixed included, changed code (more than docs, comments or wording), one more round
-   reviews them. Passing, it ends the review the same way, its own follow-ups fixed or answered
-   without a further round; failing, the rounds go on, up to step 5's stop.
-5. A `blocker` or `major` still open after round 3: stop, list each open finding for the owner, do
-   not merge.
+4. **The fixes decide the next round.** A fresh reviewer reviews the round's fixes, what their
+   self-check fixed included, in another round when any of them is code, or a `blocker` or `major`
+   was answered, not fixed (an answer that round rejects, you fix, or ask the owner when the fix
+   needs access, money or another party's decision); otherwise the review ends. Code is any fix but
+   a README, a comment, the change folder, the pull request body, wording that leaves what a spec,
+   skill or rule requires as it was, and tests alone with their PROOF lines for a finding that no
+   test fails without code X, `## Tests` naming X reverted and quoting each new test failing, then
+   passing with X back. A fix in doubt is code.
+5. **From round 4** a round reviews only `git diff <head last reviewed>..HEAD` and every previous
+   finding and follow-up (the checklist's *Round 2 and later*).
+6. **Round 6 or later fails** with a `blocker` or `major` whose fix is code or whose answer must be
+   judged: the change does not converge. Stop, do not merge, and hand those findings to whoever
+   started the build (an agent or the owner) with a recommendation: split, re-plan or drop the
+   scenario. Never ask the owner whether to review again or merge.
 
 ## 6. Merge
 
@@ -123,9 +129,8 @@ A change with a side in the other repository: open both pull requests, each link
 2. **Lands.** Every feature the change names is `review: unreviewed` and every task is ticked (a
    triage results branch keeps the `review` values triage wrote). Commit and push.
 3. **Reviewed head.** The final head may differ from the last reviewed head only by a clean merge
-   of `origin/main`, the commit of step 2, and commits fixing the last round's follow-ups and what
-   their self-check found (§5.3–5.4).
-   Anything else gets a review round (§5).
+   of `origin/main`, the commit of step 2, and the last round's fixes, with what their self-check
+   found, that §5.4 lets go without a round. Anything else gets a review round (§5).
 4. **Final checks.** Update the pull request body to the final state, then
    `node tools/gate/gate.mjs --local --pr <n>` passes, or fails only on `protected`. The suites are
    green on the final commit (rerun any whose code changed after its run), and `## Tests` names that
@@ -136,8 +141,8 @@ A change with a side in the other repository: open both pull requests, each link
    pull requests has none. The gate's check failing only on `protected` is the owner's merge
    (step 5), not a failure. Any other failing check is a failing suite: put the pull request back
    to a draft (`gh pr ready <n> --undo`), fix it as §3.3 says, self-check the fix as §5.3 does, and
-   have a fresh reviewer review it as a round of §5, briefed with the head last reviewed; it
-   counts toward §5.5's stop. Then come back to this step. A check that never started (GitHub
+   when §5.4 calls for a round, have a fresh reviewer review it as the next round of §5, briefed
+   with the head last reviewed. Then come back to this step. A check that never started (GitHub
    refused the runner, or the account's Actions budget is spent) proves nothing either way: name
    it under `## Not verified`, tell the owner in one line, and go on on the local suites' record.
    When step 7 sends you back because `origin/main` moved, the merged-in head is marked ready
@@ -159,8 +164,8 @@ A change with a side in the other repository: open both pull requests, each link
    same way, and its partner waits for it when it depends on it.
 
 **Never merge** on a red gate (a `protected` failure included: the owner merges those), a failing
-suite that is not pre-existing, an open finding, or the owner's hold; never the other repository's
-side while it has no `specs/`; and never with `--admin` or any other bypass.
+suite that is not pre-existing, a review that has not ended (§5.4), or the owner's hold; never the
+other repository's side while it has no `specs/`; and never with `--admin` or any other bypass.
 
 ## 7. After the merge
 
