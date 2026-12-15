@@ -25,8 +25,9 @@ change on its branch, AGENTS.md, and the `design` block of `tools/gate/config.js
    `../spec/templates/waiting-for-you.md` says. Nothing seen or heard is built before the pick; the
    technical design and the rest of the build go on.
 4. **Keep the answer**: write the owner's words into `look.md` and commit before anything else. A
-   mix or a comment is redrawn and shown again; one that changes behaviour changes the spec too. The pick becomes the board beside the spec with
-   its `## Looks` lines, and `look.md` says `picked`.
+   mix or a comment is redrawn and shown again; one that changes behaviour changes the spec too.
+   The pick becomes the board beside the spec with its `## Looks` lines, and `look.md` says
+   `picked`.
 
 ## Technical design
 
