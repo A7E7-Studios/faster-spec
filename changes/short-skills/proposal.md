@@ -33,7 +33,7 @@ triage, found:
   out".
 - **The approach has a fixed form**, `.agents/skills/spec/templates/approach.md`.
 - **One `Waiting for you` block ends every message that leaves something with the owner**, each
-  decision in it a question card, `.agents/skills/spec/templates/waiting-for-you.md`; ship (§6.5)
+  decision in it a question card, `.agents/skills/spec/templates/waiting-for-you.md`; ship (§1)
   and triage (step B5) point at it. Scenarios: "A look waits while a fix is reported", "A question
   is asked once", "Nothing is open".
 - **The go-ahead carries the change to its merge**: spec goes on to design or ship, and the
@@ -54,8 +54,8 @@ triage, found:
 ## Review
 
 At a desk: read the two skills and the two new templates, then compare the next few changes of a
-project after its sync: how often the owner asks for something simpler, and whether any change
-waits for something other than a pick, an owner's decision or the owner's merge.
+project after its sync: how often the owner asks for something simpler, and whether any
+change waits for something its go-ahead already covers.
 
 ## Settled questions
 
