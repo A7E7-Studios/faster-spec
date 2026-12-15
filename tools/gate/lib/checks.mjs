@@ -471,6 +471,8 @@ function proposalsAt(repo, rev) {
 
 /** The files a change folder may hold. */
 export const CHANGE_FILES = ['proposal.md', 'looks.html', 'look.md', 'design.md', 'tasks.md'];
+/** The status line of a look.md the owner has not picked yet. */
+const LOOK_WAITS = /^\*\*Status:\*\* waiting for the owner\b/;
 
 /**
  * Everything wrong with one change folder at `rev`, as [{ file, line?, message }]. A capability it
@@ -490,6 +492,8 @@ export function changeProblems(repo, rev, folder, mergeBase = rev) {
   for (const n of networkLoads(repo.text(rev, `${folder}/looks.html`) ?? '')) {
     out.push({ file: `${folder}/looks.html`, line: n.line, message: `loads ${n.url} from outside the page: the directions page is self-contained, its CSS inline and nothing loaded from the network or another file` });
   }
+  const waits = (repo.text(rev, `${folder}/look.md`) ?? '').split('\n').findIndex((l) => LOOK_WAITS.test(l));
+  if (waits >= 0) out.push({ file: `${folder}/look.md`, line: waits + 1, message: 'the look waits for the owner: nothing merges before the owner picks it' });
   const text = repo.text(rev, proposal);
   if (text === null) {
     out.push({ file: proposal, message: `${folder}/ has no proposal.md` });

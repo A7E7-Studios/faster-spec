@@ -2,17 +2,41 @@
 title: Questions to the owner
 review: unreviewed
 code:
+  - .agents/skills/spec/templates/waiting-for-you.md
   - .agents/skills/spec/SKILL.md
   - .agents/skills/design/SKILL.md
+  - .agents/skills/ship/SKILL.md
+  - .agents/skills/triage/SKILL.md
 ---
 # Questions to the owner
 
 ## Summary
 
 When an agent needs the owner's decision, the owner gets the questions as a picker with the
-recommended answer first, not a wall of text.
+recommended answer first, not a wall of text. Whatever waits for the owner stands in one block at
+the end of the message, so nothing waits unseen in the middle of a report.
 
 ## Requirements
+
+### Requirement: What waits for the owner ends the message
+When a message leaves something with the owner, the skills SHALL end it with one `Waiting for you`
+block that lists every open item, from earlier messages and sub-agents too, and name none of them
+elsewhere in the message, because a question inside a progress report is read past and the work
+behind it stands still.
+
+#### Scenario: A look waits while a fix is reported
+- **GIVEN** a look that waits for its pick
+- **WHEN** the agent reports that another change's fix is merged
+- **THEN** the report ends with the block, and the block holds the look's question
+
+#### Scenario: A question is asked once
+- **GIVEN** a question the owner has not answered
+- **WHEN** the next message goes to the owner
+- **THEN** the block lists it under the same number, and no second card asks it
+
+#### Scenario: Nothing is open
+- **WHEN** a message leaves nothing with the owner
+- **THEN** it has no block
 
 ### Requirement: Questions go through the harness's question tool
 The spec and design skills SHALL ask the owner through the harness's question tool when it has one,
