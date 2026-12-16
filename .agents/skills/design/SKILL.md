@@ -1,6 +1,6 @@
 ---
 name: design
-description: Design a specified change before it is built - its look on one page for the owner to pick, the existing screen extended first, then the technical design and the tasks, which wait for no approval. Use after spec, or when asked for a look, a mockup, visual directions or a technical design for a change.
+description: Design a specified change before it is built - its look on one page for the owner to pick, the existing screen extended first, then the technical design and the tasks, and the owner's go-ahead to build. Use after spec, or when asked for a look, a mockup, visual directions or a technical design for a change.
 ---
 
 # Design a change
@@ -23,7 +23,7 @@ change on its branch, AGENTS.md, and the `design` block of `tools/gate/config.js
    `waiting for the owner`, committed and pushed.
 3. **Show** it in the harness's built-in browser, give its path, and ask for the pick as
    `../spec/templates/waiting-for-you.md` says. Nothing seen or heard is built before the pick; the
-   technical design and the rest of the build go on.
+   technical design goes on.
 4. **Keep the answer**: write the owner's words into `look.md` and commit before anything else. A
    mix or a comment is redrawn and shown again; one that changes behaviour changes the spec too.
    The pick becomes the board beside the spec with its `## Looks` lines, and `look.md` says
@@ -37,4 +37,5 @@ change on its branch, AGENTS.md, and the `design` block of `tools/gate/config.js
 2. A decision that is the owner's by spec's step 2 is asked, and its answer goes into the
    proposal's Settled questions and, where it changes a requirement, the spec. Every other one is
    yours, in the Decisions table.
-3. Commit, push and go on to **ship**. The technical design waits for no approval.
+3. Commit, push and ask whether to build it, as spec's step 5 says; on the go-ahead, run **ship**.
+   The technical design itself waits for no approval.

@@ -21,8 +21,8 @@ order, nothing before or after them:
 ```
 
 - The last item is always the go-ahead, alone when nothing else is open: `Go ahead (Recommended)`,
-  described as "design, build and merge it; you pick the look" (no look: without that half), or
-  `Change something`. A question that depends on another's answer goes in a later call, and the
-  go-ahead with it.
+  described as "spec and design it; you pick the look, and are asked again before it is built"
+  (no look: without the pick), or `Change something`. A question that depends on another's answer
+  goes in a later call, and the go-ahead with it.
 - More than four questions: test each again against step 2.
 - How the block and its questions are asked: [waiting-for-you.md](waiting-for-you.md).

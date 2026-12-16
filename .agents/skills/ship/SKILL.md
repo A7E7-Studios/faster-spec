@@ -16,9 +16,10 @@ independent review are clean. Formats: `specs/README.md`, `changes/README.md`.
 - The change's branch, in a worktree as AGENTS.md says, named for the change id. A change without
   a folder gets a new branch from a freshly fetched `origin/main`, its worktree made the same way.
 - Read `changes/<id>/` and the spec edits (`git diff origin/main...HEAD -- specs/`). The board is
-  the owner's pick; `design.md` waits for no approval. While `look.md` still says `waiting for the
-  owner`, build what is neither seen nor heard, and leave the rest until the pick: the gate fails
-  until then.
+  the owner's pick; `design.md` waits for no approval. Build only on the owner's go-ahead to build
+  (spec's step 5), which the owner's own request for ship is. While `look.md` still says `waiting
+  for the owner`, build what is neither seen nor heard, and leave the rest until the pick: the gate
+  fails until then.
 - A triage results branch (only `review` values and deleted change folders): no build; verify with
   the gate alone (§3.2), then the pull request, the review and the merge.
 - No `tasks.md` and more than one step: write it from `../design/templates/tasks.md` (without a

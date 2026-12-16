@@ -17,7 +17,7 @@ with this block:
   description each, a preview where an example helps to compare. "Yes" accepts the
   recommendation. Claude Code's `AskUserQuestion` takes 4 questions a call and adds "Other" itself.
 - Questions are numbered across the change (Q1, Q2, … never restarting), the card's header
-  `Q<n>`. The go-ahead and a request to act for you (an install, a download) carry no number.
+  `Q<n>`. A go-ahead and a request to act for you (an install, a download) carry no number.
 
 Without a question tool, the question in full takes the item's place in the block, every option a
 list item of its own:

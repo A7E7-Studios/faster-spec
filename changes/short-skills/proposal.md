@@ -1,12 +1,12 @@
 ---
-title: The spec and design skills are short, and a confirmed change runs to its merge
+title: The spec and design skills are short, and the build has a go-ahead of its own
 capabilities:
   - agents/researched-approach
   - agents/owner-questions
   - agents/design-system
   - formats/changes
 ---
-# The spec and design skills are short, and a confirmed change runs to its merge
+# The spec and design skills are short, and the build has a go-ahead of its own
 
 ## Why
 
@@ -36,10 +36,11 @@ triage, found:
   decision in it a question card, `.agents/skills/spec/templates/waiting-for-you.md`; ship (§1)
   and triage (step B5) point at it. Scenarios: "A look waits while a fix is reported", "A question
   is asked once", "Nothing is open".
-- **The go-ahead carries the change to its merge**: spec goes on to design or ship, and the
-  technical design waits for no approval. Scenarios: "What stops a confirmed change", "A request
-  for the spec alone stops at the spec". Paths: spec step 5, design's Technical design, ship §1,
-  `changes/README.md`.
+- **The approach's go-ahead covers the spec and the design; the build has a go-ahead of its
+  own**, asked once they are written, and that one carries the change to its merge. The technical
+  design waits for no approval. Scenarios: "What stops a confirmed change", "A request for the spec
+  alone stops at the spec". Paths: spec step 5, `.agents/skills/spec/templates/approach.md`,
+  design's Technical design, ship §1, `changes/README.md`.
 - **The first direction extends the screen that is there**; a second one only where a named
   reference product does it differently. Scenarios: "A setting joins the settings that are there",
   "One direction is enough". Path: `.agents/skills/design/SKILL.md`.
@@ -61,13 +62,12 @@ change waits for something its go-ahead already covers.
 
 - **Q1 Shorter skills**: the spec and design skills at 2 to 3 KB each, with no approval step for
   technical designs, as a pull request for the owner to review. Rejected: none was named.
+- **Q2 Go-ahead to build**: the go-ahead on an approach covers its spec and its design; the owner
+  is asked again before the build. Rejected: the approach's go-ahead carries the change through
+  the build to its merge.
 
 ## Calls for the owner
 
-- **The go-ahead covers the build and the merge**, not only the technical design. Basis: the owner
-  answered each hand-over between the skills with a plain yes. The go-ahead's description says what
-  it covers, the owner still reviews each feature after it lands, and a protected path stays the
-  owner's to merge. Alternative: ask before the build starts; it is one sentence of spec step 5.
 - **The gate guards the unpicked look.** Basis: the rule "a committed look is an approved one" was
   the guard, and saving the look early removes it. A `look.md` without a status line passes, so a
   project's existing change folders stay valid. Alternative: only the reviewer checks it.

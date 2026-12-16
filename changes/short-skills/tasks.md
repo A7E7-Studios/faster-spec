@@ -1,4 +1,4 @@
-# Tasks: The spec and design skills are short, and a confirmed change runs to its merge
+# Tasks: The spec and design skills are short, and the build has a go-ahead of its own
 
 Each task is one line and names the test that proves it. What an agent does with a skill is
 reached by no test; the pull request names those scenarios under `## Not verified`.

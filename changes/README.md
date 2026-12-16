@@ -74,11 +74,11 @@ triage can batch the reviews that need the same setup.
    owner`, and shows the page; each answer of the owner's goes into `look.md` as it comes, and the
    pick becomes the board. `design.md` and `tasks.md` wait for no approval. Neither step gets a
    pull request of its own.
-3. **Ship.** The ship skill builds the change on the same branch, sets every feature the change
-   names to `review: unreviewed`, and merges the code, the spec edits and the change folder in one
-   pull request once the gate, the suites and an independent review are clean. A pull request
-   that fails the gate's `protected` check ([its paths](../tools/gate/README.md#protected-paths))
-   is merged by the owner, never by an agent.
+3. **Ship**, once the owner has said to build it. The ship skill builds the change on the same
+   branch, sets every feature the change names to `review: unreviewed`, and merges the code, the
+   spec edits and the change folder in one pull request once the gate, the suites and an
+   independent review are clean. A pull request that fails the gate's `protected` check
+   ([its paths](../tools/gate/README.md#protected-paths)) is merged by the owner, never by an agent.
 4. **To review.** The features are `unreviewed` on main; the folder tells triage what the owner
    looks at.
 5. **Triage.** The [triage skill](../.agents/skills/triage/SKILL.md) records the owner's verdict
