@@ -14,9 +14,9 @@ each feature's spec ([specs/README.md](../specs/README.md#review)). Living docs 
 | Path | Required | What |
 |---|---|---|
 | `changes/<change-id>/proposal.md` | yes | the requirements, where the owner reviews it, the settled questions, the calls for the owner, what is out of scope ([template](../.agents/skills/spec/templates/proposal.md)) |
-| `changes/<change-id>/looks.html` | no | the directions page: the current state, the directions side by side, each one's trade-offs against the research and the critique, and the recommended pick; one self-contained HTML file, as a board is (its CSS inline, nothing loaded from the network or another file) |
-| `changes/<change-id>/look.md` | no | the visual design picked, in words ([template](../.agents/skills/design/templates/look.md)) |
-| `changes/<change-id>/design.md` | no | the technical design ([template](../.agents/skills/design/templates/design.md)); committed only once the owner approved it |
+| `changes/<change-id>/looks.html` | no | the directions page: the current state, the one or two directions drawn, each one's trade-offs, and the recommended pick; one self-contained HTML file, as a board is (its CSS inline, nothing loaded from the network or another file) |
+| `changes/<change-id>/look.md` | no | the visual design in words: its status, `waiting for the owner` until the pick, then `picked`, and the owner's answers ([template](../.agents/skills/design/templates/look.md)) |
+| `changes/<change-id>/design.md` | no | the technical design ([template](../.agents/skills/design/templates/design.md)); it waits for no approval |
 | `changes/<change-id>/tasks.md` | no | the tasks, each with the test that proves it ([template](../.agents/skills/design/templates/tasks.md)) |
 
 - **Nothing else.** `changes/` holds this `README.md` and change folders, and a change folder holds
@@ -70,14 +70,15 @@ triage can batch the reviews that need the same setup.
 1. **Spec.** The spec skill writes `proposal.md` and the spec edits on the change's branch, in its
    own worktree.
 2. **Design**, when something seen or heard changes or the work needs a plan. The design skill
-   shows the owner the directions on `looks.html` and adds it, `look.md` and the picked board once
-   the owner has picked a direction, then `design.md` and `tasks.md` once the owner has approved
-   them in chat. Neither step gets a pull request of its own.
-3. **Ship.** The ship skill builds the change on the same branch, sets every feature the change
-   names to `review: unreviewed`, and merges the code, the spec edits and the change folder in one
-   pull request once the gate, the suites and an independent review are clean. A pull request
-   that fails the gate's `protected` check ([its paths](../tools/gate/README.md#protected-paths))
-   is merged by the owner, never by an agent.
+   commits `looks.html` and `look.md` as soon as they are drawn, `**Status:** waiting for the
+   owner`, and shows the page; each answer of the owner's goes into `look.md` as it comes, and the
+   pick becomes the board. `design.md` and `tasks.md` wait for no approval. Neither step gets a
+   pull request of its own.
+3. **Ship**, once the owner has said to build it. The ship skill builds the change on the same
+   branch, sets every feature the change names to `review: unreviewed`, and merges the code, the
+   spec edits and the change folder in one pull request once the gate, the suites and an
+   independent review are clean. A pull request that fails the gate's `protected` check
+   ([its paths](../tools/gate/README.md#protected-paths)) is merged by the owner, never by an agent.
 4. **To review.** The features are `unreviewed` on main; the folder tells triage what the owner
    looks at.
 5. **Triage.** The [triage skill](../.agents/skills/triage/SKILL.md) records the owner's verdict

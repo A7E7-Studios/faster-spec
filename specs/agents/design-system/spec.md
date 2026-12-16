@@ -3,6 +3,7 @@ title: Design system contract
 review: unreviewed
 code:
   - .agents/skills/design/SKILL.md
+  - .agents/skills/design/templates/look.md
   - tools/design/
   - tools/gate/lib/index.mjs
   - tools/gate/lib/checks.mjs
@@ -49,6 +50,22 @@ is built on nothing and a build checked against a missing profile is not checked
 - **THEN** the gate's design check is skipped
 - **PROOF** test: tools/gate/test/gate.test.mjs::design: skipped without a design block; with the starter's, its tokens file, brief and profile are present at head
 
+### Requirement: The first direction extends the screen that is there
+When the design skill draws a look, it SHALL draw first the existing screen extended with the
+components it already uses, and SHALL draw a second direction only where a named reference product
+solves it differently in kind, because a feature that looks like the rest of the product needs no
+learning, and directions drawn to fill a page cost the owner a choice that was never open.
+
+#### Scenario: A setting joins the settings that are there
+- **GIVEN** an app with a settings page
+- **WHEN** a change adds a preference
+- **THEN** the first direction shows it as a row of that page
+
+#### Scenario: One direction is enough
+- **WHEN** no reference product solves it differently in kind
+- **THEN** the page shows the screen as it is and one direction, and the owner takes it or says
+  what to change
+
 ### Requirement: Directions are critiqued before the owner sees them
 When the design skill draws directions, it SHALL build them on the project's tokens, critique each
 against the style brief and check it against the accessibility list, because the owner's time goes
@@ -67,15 +84,29 @@ beside the conversation in any agent app, where the owner can compare the direct
 
 #### Scenario: The owner picks from the page in the built-in browser
 - **WHEN** the design skill has critiqued its directions
-- **THEN** `changes/<id>/looks.html` holds the current state, the directions side by side, each
-  one's trade-offs against the research and the critique, and the recommended pick
+- **THEN** `changes/<id>/looks.html` holds the current state, the one or two directions, each
+  one's trade-offs, and the recommended pick
 - **AND** the page is open in the harness's built-in browser, its path given, and the pick is
   asked as a question to the owner, through the harness's question tool when it has one
 
 #### Scenario: The page lands with the pick and leaves with the folder
 - **WHEN** the owner has picked a direction
-- **THEN** `looks.html` is committed with `look.md`, the picked design lands as the board beside
-  the spec, and the page goes when triage deletes the change folder
+- **THEN** the picked design lands as the board beside the spec, and the page goes when triage
+  deletes the change folder
+
+### Requirement: A look and the owner's answers are saved as they come
+When the design skill has drawn a look or the owner has answered it, the skill SHALL commit the
+page and `look.md`, its status and the owner's words in it, before it does anything else, because
+an answer that lives only in a conversation is lost with it and the owner has to give it again.
+
+#### Scenario: A pick with a change is kept before the redraw
+- **WHEN** the owner answers "the second one, but as a dialog"
+- **THEN** `look.md` holds those words in a commit before the page is drawn again
+
+#### Scenario: A session that ends leaves its look behind
+- **GIVEN** a look drawn and not picked
+- **WHEN** another agent takes the change over
+- **THEN** the branch holds the page and `look.md` with the status `waiting for the owner`
 
 ### Requirement: The kit ships a house style
 The kit SHALL ship a house style (tokens and a brief) and a web profile that the starter config

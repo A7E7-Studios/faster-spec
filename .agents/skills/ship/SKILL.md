@@ -11,10 +11,15 @@ independent review are clean. Formats: `specs/README.md`, `changes/README.md`.
 ## 1. Start
 
 - No change folder, and the work changes behaviour (a fix included): run **spec** first.
+- A message that leaves something with the owner, at any step, ends as
+  `../spec/templates/waiting-for-you.md` says.
 - The change's branch, in a worktree as AGENTS.md says, named for the change id. A change without
   a folder gets a new branch from a freshly fetched `origin/main`, its worktree made the same way.
-- Read `changes/<id>/` and the spec edits (`git diff origin/main...HEAD -- specs/`). A committed
-  board, `look.md` or `design.md` is approved.
+- Read `changes/<id>/` and the spec edits (`git diff origin/main...HEAD -- specs/`). The board is
+  the owner's pick; `design.md` waits for no approval. Build only on the owner's go-ahead to build
+  (spec's step 5), which the owner's own request for ship is. While `look.md` still says `waiting
+  for the owner`, build what is neither seen nor heard, and leave the rest until the pick: the gate
+  fails until then.
 - A triage results branch (only `review` values and deleted change folders): no build; verify with
   the gate alone (§3.2), then the pull request, the review and the merge.
 - No `tasks.md` and more than one step: write it from `../design/templates/tasks.md` (without a
@@ -144,9 +149,9 @@ A change with a side in the other repository: open both pull requests, each link
    already: its checks run, and you wait for them here again before the merge.
 5. **Owner merges.** When the gate fails only on `protected` (a protected path; the list is in
    `tools/gate/README.md`), or this is the other repository's side while that repository has no
-   `specs/`, the owner merges it, never you: with everything else done, hand it to the owner with
-   one line saying so, remove your local worktree (`git worktree remove <path>` from outside it;
-   the branch stays on the remote for the pull request), and stop here.
+   `specs/`, the owner merges it, never you: with everything else done, hand it to the owner in
+   the `Waiting for you` block, remove your local worktree (`git worktree remove <path>` from
+   outside it; the branch stays on the remote for the pull request), and stop here.
 6. **Hold.** `gh pr view <n> --json labels,comments,reviews`: a `hold` label, or a comment or
    review of the owner's saying hold, stops here. Only the owner lifts it.
 7. **Still up to date.** `git fetch origin` and `git merge-base --is-ancestor origin/main HEAD`;

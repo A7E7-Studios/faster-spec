@@ -35,7 +35,9 @@ something seen; a project names it in its config's `design.profiles`
 5. **Any size.** A layout is fluid from 320 px wide upward and follows its container, not the
    device. The page never scrolls sideways, text wraps and is never clipped or laid over other
    content, and every target keeps its minimum size. Pointer and touch both work.
-6. **Accessible.** The design skill's accessibility list holds in the build, in each theme.
+6. **Accessible.** The accessibility list of
+   [the look template](../../../.agents/skills/design/templates/look.md) holds in the build, in
+   each theme.
 7. **As the board draws it.** Every screen and state the feature's board holds exists in the
    build.
 

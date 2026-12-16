@@ -75,9 +75,8 @@ CueReview runs on the owner's computer; on Windows, `cue` is
    a build without it, or on a feature whose spec text changed on main since, becomes a question.
 5. **Confirm once.** Show the whole list (in chat, or a local page) with the build and the day of
    the review, as the owner said them; ask for whatever was not said, and never guess a build.
-   Questions go to the owner as spec's step 4 asks: through the harness's question tool when there
-   is one, else in spec's text format. The owner corrects the list; apply every correction. Write
-   nothing before this.
+   Questions go to the owner as `../spec/templates/waiting-for-you.md` says. The owner corrects the
+   list; apply every correction. Write nothing before this.
 6. **Record**, per repository, on a new branch from a freshly fetched `origin/main`, in a worktree
    as AGENTS.md says:
    - **each verdict:** the feature's `review:` becomes `approved` or `changes-requested`. Nothing
@@ -96,5 +95,5 @@ CueReview runs on the owner's computer; on Windows, `cue` is
    what is still unclear. What a frame shows is described in words. Spec's hand-over then decides
    between design and ship; when the change lands, the feature is `unreviewed` again.
 
-Tell the owner what was recorded, which folders were deleted, what was opened, and every question
-still open.
+Tell the owner what was recorded, which folders were deleted and what was opened; every question
+still open stands in the `Waiting for you` block.

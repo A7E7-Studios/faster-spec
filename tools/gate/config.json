@@ -21,6 +21,8 @@
     "exclude": ["changes/**"]
   },
   "budgets": [
+    { "pattern": ".agents/skills/spec/SKILL.md", "bytes": 3072 },
+    { "pattern": ".agents/skills/design/SKILL.md", "bytes": 3072 },
     { "pattern": "changes/**/*.md", "bytes": 30720 },
     { "pattern": "specs/**/spec.md", "bytes": 30720 },
     { "pattern": "specs/**/looks/*.html", "bytes": 30720 },

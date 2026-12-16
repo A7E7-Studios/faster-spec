@@ -61,8 +61,9 @@ reason), and the head you last reviewed.
    which says when the owner reviewed and on which build, and it deletes exactly the change folders
    whose features are all `approved`.
 8. **Looks.** Each Looks line names a board in the capability folder and a section `id` it holds,
-   or a page. Each board is self-contained: its CSS inline, nothing loaded from the network (no
-   remote `src`, `href`, `url()` or `@import`), each design a `<section id="…">`, within its budget.
+   or a page. A `look.md` with a status line says `picked` and holds the owner's words for it. Each
+   board is self-contained: its CSS inline, nothing loaded from the network (no remote `src`,
+   `href`, `url()` or `@import`), each design a `<section id="…">`, within its budget.
    No image, recording, clip or frame is added under `specs/` or `changes/`, and no review material
    anywhere. A build that differs from the board is explained in the pull request. Where the
    project names profiles and the diff changes something seen: each new or changed component has

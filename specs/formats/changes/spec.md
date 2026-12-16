@@ -40,6 +40,19 @@ every other review artefact lives elsewhere or nowhere.
 - **THEN** the gate names the unknown key
 - **PROOF** test: tools/gate/test/units.test.mjs::change: the contract example parses; review and follow-ups are no keys of a proposal
 
+### Requirement: A look that waits for the owner is not merged
+When a change folder's `look.md` has the status `waiting for the owner`, the gate SHALL fail the
+pull request that writes it, because a look is committed before the owner has picked it and must
+not reach main unpicked.
+
+#### Scenario: A look the owner has not picked fails
+| The status line of `look.md` | The gate |
+|---|---|
+| `**Status:** waiting for the owner` | fails and names the line |
+| `**Status:** picked` | passes |
+| none | passes |
+- **PROOF** test: tools/gate/test/gate.test.mjs::changes: a look that waits for the owner fails until it is picked; a look without a status line passes
+
 ### Requirement: A spec edit carries its change folder
 When a pull request changes a spec's text (its Summary, Looks lines or boards, requirements or
 scenarios), the gate SHALL fail it unless it adds or modifies a change folder naming the
