@@ -99,7 +99,7 @@ of each document before it only makes the owner wait.
 | the spec is written | goes on to its design; without one, asks whether to build it |
 | a look is drawn | waits for the pick; the technical design goes on |
 | the technical design opens a decision that is the owner's | asks that one question |
-| the technical design is written | asks whether to build it |
+| the design is done: the look drawn, the technical design written where one is needed | asks whether to build it |
 | the owner says to build it | is built, reviewed and merged; what is seen or heard waits for the pick |
 | the review keeps a blocker or a major open past the rounds the ship skill allows | stops, with each open finding listed for the owner |
 | the owner put the pull request on hold | stops until the owner lifts it |

@@ -31,6 +31,7 @@ formats; the gate checks them.
    outcome is a scenario that names its test; one no automation reaches stays untested. Commit and
    push; no pull request yet.
 5. **Go on.** The go-ahead covers the spec and the design: run **design** when something seen or
-   heard changes or how to build it needs deciding. Then ask whether to build it: a go-ahead like
-   the approach's, naming the proposal, the look and the technical design by path. It carries the
-   change through **ship** to its merge. Stop at the spec when the owner asked for the spec alone.
+   heard changes or how to build it needs deciding. Then, unless the owner already asked for ship,
+   ask whether to build it: a go-ahead like the approach's, naming the proposal, the look and the
+   technical design by path. It carries the change through **ship** to its merge. Stop at the spec
+   when the owner asked for the spec alone.
