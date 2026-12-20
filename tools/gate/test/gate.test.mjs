@@ -344,6 +344,22 @@ test('changes: a folder without proposal.md, a bad id, bad front matter, a missi
   assert.match(msgs, /changes\/net\/looks\.html:2 loads https:\/\/cdn\.example\/x\.css from outside the page: the directions page is self-contained/);
 });
 
+test('changes: a look that waits for the owner fails until it is picked; a look without a status line passes', (t) => {
+  const r = setup(t);
+  const look = (status) => `# Look: Cursors\n\n${status}\n\n## The owner's answers\n\n- "B, but **Status:** waiting for the owner reads odd"\n`;
+  for (const [name, status, want] of [
+    ['waits', '**Status:** waiting for the owner', 'fail'],
+    ['picked', '**Status:** picked', 'pass'],
+    ['no-status', 'The look, in words.', 'pass'],
+  ]) {
+    r.branch(name, 'main').write({ 'changes/a-look/proposal.md': proposalText(), 'changes/a-look/look.md': look(status) });
+    r.commit(`docs: ${name}`);
+    const rep = gate(r);
+    assert.equal(check(rep, 'changes').status, want, `${name}: ${failText(rep, 'changes')}`);
+    if (want === 'fail') assert.match(failText(rep, 'changes'), /changes\/a-look\/look\.md:3 the look waits for the owner/);
+  }
+});
+
 test('changes: deleting a capability a pending change names fails; the change\'s own older problems are information', (t) => {
   const r = setup(t, baseFiles({ [PROPOSAL]: proposalText(), 'changes/old/proposal.md': proposalText().replace('capabilities:', 'follow-ups:\n  - later\ncapabilities:') }));
   r.branch('x').write({ [SPEC]: null, [PROPOSAL]: null, 'changes/other/proposal.md': proposalText({ title: 'Other' }) });

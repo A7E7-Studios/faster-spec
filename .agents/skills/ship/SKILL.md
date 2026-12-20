@@ -9,8 +9,9 @@ You coordinate; sub-agents may implement independent tasks. Merge only when the 
 
 ## 1. Start
 - Behaviour change (fix included) without a change folder? Run **spec** first.
+- Any message leaving something with the owner ends with a `Waiting for you` block (`../spec/templates/waiting-for-you.md`).
 - Work on the change branch in a worktree (per `AGENTS.md`). Changes without a folder cut a fresh branch from `origin/main`.
-- Read `changes/<id>/` and `git diff origin/main...HEAD -- specs/`. If >1 step and no `tasks.md`, write one (`../design/templates/tasks.md`, or list in PR body if no folder).
+- Read `changes/<id>/` and `git diff origin/main...HEAD -- specs/`. Build only on the owner's build go-ahead (or direct request for ship); `design.md` needs no approval. While `look.md` still says `**Status:** waiting for the owner`, build only non-visual/non-audio parts until picked (the gate fails until then). If >1 step and no `tasks.md`, write one (`../design/templates/tasks.md`, or list in PR body if no folder).
 - **Triage results branch** (only `review:` updates and deleted change folders): skip §2, verify with the formality gate alone, then PR → review → merge.
 
 ## 2. Build
