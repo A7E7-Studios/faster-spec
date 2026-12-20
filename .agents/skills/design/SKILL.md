@@ -1,28 +1,41 @@
 ---
 name: design
-description: Design a specified change before building — visual directions (when UI/UX changes) and technical design + task breakdown (design.md, tasks.md), approved by the owner in chat.
+description: Design a specified change before it is built - its look on one page for the owner to pick, the existing screen extended first, then the technical design and the tasks, and the owner's go-ahead to build. Use after spec, or when asked for a look, a mockup, visual directions or a technical design for a change.
 ---
 
 # Design a change
 
-Read `changes/<id>/proposal.md`, `git diff origin/main...HEAD -- specs/`, `tools/gate/config.json` (`design` block: `tokens`, `brief`, and optional `catalogues`, `render`, `profiles`), and `AGENTS.md` (component library, render route, restricted material). No change folder yet? Run **spec** first.
-Nothing is committed before the owner's approval in chat. No design PR. Templates live in `templates/`.
+The look first, only when something seen or heard changes; then the technical design. Read the
+change on its branch, AGENTS.md, and the `design` block of `tools/gate/config.json`: `tokens`,
+`brief`, and where named `catalogues`, `render` and `profiles`. No change folder yet: run **spec**.
 
-## 1. Look (skip if nothing seen or heard changes)
-- **Minor/unambiguous UI tweaks** (copy, spacing, obvious reuse of an existing screen/control): record the exact change in `design.md` or `## Looks` (`page:`) and skip mockups.
-- **New or ambiguous UI/UX:**
-  1. **Now & research:** Render current screens/states (`design.render` or `AGENTS.md` route) and check platform UX guidelines + 2–3 comparable products (3–5 sourced findings).
-  2. **Directions:** Draw 2–3 genuinely distinct directions in one self-contained `changes/<id>/looks.html` (inline CSS copying project `:root` tokens by role `var(--…)`, zero network/external loads, never restricted material; one `<section id="<dir>-<screen>-<state>">` per default and differentiating state).
-  3. **Critique before showing:** Check each direction against the style brief and core accessibility (contrast ≥4.5:1 text / 3:1 controls in both themes, visible focus & reading order, hit targets ≥24 px / touch min, 200% text scaling, reduced motion, colour never the sole cue, labels). Fix failures; note remaining trade-offs on the page.
-  4. **Pick:** Show `changes/<id>/looks.html` in the harness browser with trade-offs and a recommended pick; wait for the owner to pick, mix (draw/critique again), or request another round.
-  5. **Record the pick:** Write a self-contained board `specs/<domain>/<capability>/looks/<name>.html` (≤30 KiB, no committed images) with every scenario state `<section id="<screen>-<state>">`. If `design.profiles` is configured, also draw each new component in all applicable profile states and responsive screens at the profile's narrowest width, and critique them. Update `## Looks` (`looks/<name>.html#<id> — <caption>` and `page:`) and record pick, rejected directions, component states, critique, and accessibility in `changes/<id>/look.md` (`templates/look.md`).
+## Look
 
-## 2. Technical design (skip if trivial)
-1. Research non-obvious decisions against official/maintained docs; cite sources in `design.md`.
-2. Write `changes/<id>/design.md` (`templates/design.md`): context, decisions/alternatives/sources, code reused, contracts/network/storage/partner-repo impacts, test plan, risks.
-3. Write `changes/<id>/tasks.md` (`templates/tasks.md`): group independent tasks for parallel sub-agents (marking dependencies), one task per requirement code path, each naming its proving test, plus unit tests for new logic.
-4. Decisions settled by research go in `Decisions`; only true owner decisions (per `spec` §3) are asked using `spec` §4's format (`Q<n+1>`). Fold answers into `design.md`, `proposal.md`, and `specs/`.
-5. Summarize decisions, unasked calls, and untested scenarios in a few lines and wait for the owner's approval in chat.
+1. **Draw** `changes/<id>/looks.html`, on the tokens (`var(--…)`, never a raw value) and the
+   catalogues' components:
+   - **Now**: each screen and state the change touches, as it is today.
+   - **First direction**: that screen extended with the components it already uses.
+   - **Second direction**: only where a named reference product does it differently in kind.
 
-## 3. Commit & Hand over
-After owner approval, commit on the change branch (per `AGENTS.md` commit style), push, and hand over to **ship**.
+   Check each against the brief and the accessibility list of `templates/look.md`, and fix what
+   fails. Beside each: its trade-offs and your recommended pick. A sound is described in words.
+2. **Save** it as soon as it is drawn: `looks.html` with `look.md` from its template, its status
+   `waiting for the owner`, committed and pushed.
+3. **Show** it in the harness's built-in browser, give its path, and ask for the pick as
+   `../spec/templates/waiting-for-you.md` says. Nothing seen or heard is built before the pick; the
+   technical design goes on.
+4. **Keep the answer**: write the owner's words into `look.md` and commit before anything else. A
+   mix or a comment is redrawn and shown again; one that changes behaviour changes the spec too.
+   The pick becomes the board beside the spec with its `## Looks` lines, and `look.md` says
+   `picked`.
+
+## Technical design
+
+1. `design.md` from its template, when how to build it needs deciding: the simplest way that
+   reuses what is there, each decision settled by the platform's or the library's own
+   documentation. `tasks.md` when the work takes more than one step.
+2. A decision that is the owner's by spec's step 2 is asked, and its answer goes into the
+   proposal's Settled questions and, where it changes a requirement, the spec. Every other one is
+   yours, in the Decisions table.
+3. Commit, push and ask whether to build it, as spec's step 5 says; on the go-ahead, run **ship**.
+   The technical design itself waits for no approval.

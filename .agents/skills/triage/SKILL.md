@@ -21,8 +21,8 @@ description: Turn the owner's post-merge review into spec verdicts (approved or 
    - `approved` (matches spec & Looks), `bug` (differs from spec), `gap` (not covered by spec), `question` (unclear or owner asked).
    - Unreached features stay `unreviewed`. If a bug/gap has no explicit verdict, ask in step 4.
 3. **Verify build:** Confirm the reviewed build includes every landing commit naming the feature (`git merge-base --is-ancestor <landing> <build>` using `AGENTS.md`/runbook rules, or ask — never guess). Remarks on an older build or a spec changed since become `question`.
-4. **Confirm once:** Show the full list (verdicts, bugs, gaps, questions, build, review date) and ask any open questions (`spec` §4 format). Apply corrections; write nothing before confirmation.
+4. **Confirm once:** Show the full list (verdicts, bugs, gaps, questions, build, review date) and ask any open questions per `../spec/templates/waiting-for-you.md`. Apply corrections; write nothing before confirmation.
 5. **Record & land:** Per repo, on a new branch/worktree from `origin/main`, update only `review:` in decided specs and `git rm -r` change folders whose features are all `approved`. Land via **ship** (PR `## What and why` states review date, build, and each verdict with the owner's quoted words and timestamp).
 6. **Follow-ups:** Open a new **spec** change per bug/gap (or related group), pasting the owner's verbatim remarks (words, `m:ss`, session id, feature, bug/gap) into `## Why` and asking only what remains unclear.
 
-Report what was recorded, which change folders were deleted, what changes were opened, and any open questions.
+Report what was recorded, which change folders were deleted, and what changes were opened; put any open questions in the `Waiting for you` block.
