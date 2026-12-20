@@ -1,170 +1,42 @@
 ---
 name: ship
-description: Build an approved change end to end and merge it - worktree, sub-agents per independent task, existing code reused before new code is written, a test per scenario, the suites AGENTS.md names, docs, the review reset, the formality gate, a self-check of the whole change, a draft pull request, review rounds by fresh sub-agents until one finds no blocker or major, every finding fixed or answered and the fixes self-checked, the branch brought up to date with main, then a squash merge. Use when the owner says to build, implement, ship or merge a specified change, a refactor, tooling or docs change that needs no change folder, or a results branch from triage.
+description: Build, verify, review, and merge an approved change (or no-folder refactor/tooling/docs change, or triage results branch) end to end — worktree, reuse-first sub-agents, tests, formality gate, self-check, draft PR, fresh review rounds, final CI check, and squash merge.
 ---
 
 # Ship a change
 
-You coordinate; sub-agents may do the work. You merge only when the gate, the suites and an
-independent review are clean. Formats: `specs/README.md`, `changes/README.md`.
+You coordinate; sub-agents may implement independent tasks. Merge only when the gate, suites, CI, and independent review are clean. Formats: `specs/README.md`, `changes/README.md`.
 
 ## 1. Start
-
-- No change folder, and the work changes behaviour (a fix included): run **spec** first.
-- The change's branch, in a worktree as AGENTS.md says, named for the change id. A change without
-  a folder gets a new branch from a freshly fetched `origin/main`, its worktree made the same way.
-- Read `changes/<id>/` and the spec edits (`git diff origin/main...HEAD -- specs/`). A committed
-  board, `look.md` or `design.md` is approved.
-- A triage results branch (only `review` values and deleted change folders): no build; verify with
-  the gate alone (§3.2), then the pull request, the review and the merge.
-- No `tasks.md` and more than one step: write it from `../design/templates/tasks.md` (without a
-  folder, keep the list in the pull request body).
+- Behaviour change (fix included) without a change folder? Run **spec** first.
+- Work on the change branch in a worktree (per `AGENTS.md`). Changes without a folder cut a fresh branch from `origin/main`.
+- Read `changes/<id>/` and `git diff origin/main...HEAD -- specs/`. If >1 step and no `tasks.md`, write one (`../design/templates/tasks.md`, or list in PR body if no folder).
+- **Triage results branch** (only `review:` updates and deleted change folders): skip §2, verify with the formality gate alone, then PR → review → merge.
 
 ## 2. Build
+- **Reuse first:** Search the repo before writing new code. Extend or refactor existing code instead of duplicating; keep one home per concern. Brief sub-agents to report what they reused.
+- **Parallel sub-agents:** Delegate independent task groups with exact tasks, tests, files, `AGENTS.md` rules, and unique scratch prefixes. **Only you commit.**
+- **Tests:** Every new/changed scenario gets its `PROOF` `test:`; new logic (parsers, pure functions, state machines, protocols) gets unit tests. Genuinely untestable scenarios stay without `PROOF` and go under `## Not verified` (never human checks or `pass`/`fail`).
+- **Built UI profiles:** If `tools/gate/config.json` defines `design.profiles` and UI changed, build to profile standards (tokens only, all applicable component states), add automated tests for applicable profile checks (or justify omissions in `## Not verified`), and render-compare each board state before review.
+- **Truthful specs & docs:** Never silently weaken a scenario; if code cannot meet it, stop and ask the owner. Keep specs, `code:`/`test:` paths, boards (no committed images), and nearest READMEs aligned in the same commits; reset every named spec to `review: unreviewed`.
 
-- **Sub-agents** per independent task group. Brief each with its task lines and their tests, the
-  files, the AGENTS.md rules for those paths, and a task-unique prefix for scratch files. They share
-  your git index and working tree: **only you commit**. Read what each returns before committing it.
-- **Reuse first.** Before writing code for a task, look for code that already does it or nearly
-  does: search the repository, the modules the change touches and the shared utilities. Integrate
-  into it, or refactor it so both uses share one implementation; never add a second version. Keep
-  the architecture clean: one home per concern, the existing structure and patterns followed. Brief
-  each sub-agent to do the same and to report what it reused.
-- **Per task:** the test first where one makes sense (it fails without the work), then the work,
-  the test run, and the tick, as the tasks template says.
-- **Tests.** Every scenario the change adds or changes has its `test:`, and new logic (pure
-  functions, parsers, state machines, protocol handling) has unit tests. A scenario no automation
-  reaches stays without one, untested, and the pull request names it under `## Not verified`. Never
-  write a human check, `pass` or `fail`.
-- **The built look**, when the change alters something seen and the config's `design.profiles`
-  names profiles. Build to each profile's Standards: components from the library, tokens only,
-  every state that applies, its transitions, any size. Write each of its Checks that applies as a
-  test, a task each, and run them with the suites; one that cannot apply goes under
-  `## Not verified` with its reason. Then render each screen the board draws (`design.render`, or
-  AGENTS.md's route) and compare it with its board section, state by state, and fix what differs.
-  The checks are scripts that assert on the build; never hand a sub-agent pictures to judge in
-  their place.
-- **Specs match the code.** When the code cannot meet a scenario as written, stop and ask the
-  owner; never weaken a scenario silently. The ruling goes into the spec and `proposal.md`.
-- **Docs, in the same commits.** The README nearest each changed code path states what the code
-  IS; living docs carry no history; every byte budget holds. Every `code:` and `test:` path exists.
-- **Looks.** The look is the board the design skill committed; ship draws none. Where the build
-  differs from it, say how in the pull request. Every Looks line names a board and a section that
-  exist; a board stays self-contained (its CSS inline, nothing from the network). No image,
-  recording, clip or frame is ever committed.
-- **The review reset.** Every feature the change names (`capabilities` in `proposal.md`) is
-  `review: unreviewed`, whether or not its spec text changed: set it where it is not.
+## 3. Verify & Draft PR
+1. Commit per `AGENTS.md` commit style (add `Doc-Impact: none; <reason>` when a nearest README intentionally stays unchanged).
+2. Run `node tools/gate/gate.mjs --local` until it passes (or fails *only* on `protected`).
+3. Run all suites `AGENTS.md` names for touched paths (recording command, result, and head SHA). If a test fails, rerun once; if still red, test on `origin/main` — pre-existing failures are logged in `## Tests` and don't block; new failures block.
+4. **Self-check:** Run every check of `review-checklist.md` on your branch + planned PR body, fix findings, commit, and re-run gate + affected suites.
+5. Push and open a **draft** PR (`gh pr create --draft`, or ready if the repo disallows drafts) so CI runs once on the final head. Title follows `AGENTS.md` commit style; body has `## What and why` (with Looks), `## Reuse`, `## Change` (with partner PR if cross-repo), `## Tests` (head SHA named once), `## Review`, and `## Not verified`.
 
-## 3. Verify
+## 4. Independent Review (max 3 rounds)
+1. Launch a **fresh** reviewer (new sub-agent or headless run) that wrote none of the code, briefed with `.agents/skills/ship/review-checklist.md`, worktree path, PR number(s), change id, and (from round 2) prior findings/resolutions and last reviewed SHA.
+2. Fix every finding (or answer with a code/spec/rule citation if genuinely wrong). Commit, **self-check** `git diff <last-reviewed>..HEAD` against `review-checklist.md`, re-run gate + touched suites, push, and log in `## Review` (`R1 F2 [minor] <finding> → fixed`, naming no commit SHA).
+3. Loop while `Verdict: fail` (`blocker`/`major` open). A `pass` ends review; fix/answer remaining `minor`/`nit` follow-ups (if those fixes touch code beyond docs/comments/wording, run one final round).
+4. If a `blocker` or `major` stays open after round 3, stop and hand open findings to the owner.
 
-1. **Commit** in AGENTS.md's commit style; code under a folder whose nearest README rightly stays
-   as it is carries `Doc-Impact: none; <reason>`.
-2. **Gate**, after committing (it reads commits, not the working tree):
-   `node tools/gate/gate.mjs --local`, until it passes, or fails only on `protected` (§6.5).
-3. **Suites** AGENTS.md names for what changed; note each command, its result and the head it ran
-   on. A red suite: rerun it alone once. Still red: run the same test on `origin/main`. Red there
-   too, it is pre-existing: record main's result in `## Tests`; it does not block. Green there, it
-   blocks: fix it.
-4. **Self-check.** Before round 1, run every check of the review checklist on your branch (12 and
-   14 on the pull request body §4 writes), and fix what they find; commit the fixes, then rerun the
-   gate and the suites they touch.
-
-## 4. Pull request
-
-Push, then `gh pr create --draft`. It stays a draft through the review rounds and is marked ready
-only on its final head (§6.4): a project's CI runs no job on a draft, so each change runs CI once,
-while the suites you run (§3.3) are the record of every head before it. Where the repository
-cannot hold drafts, open it ready: CI then runs on each head, §6.4's moves to ready and back to
-draft fall away, and its wait for the checks and the fix of a failing one stay. Its title becomes the
-squash commit's subject, so it follows AGENTS.md's commit style. The body:
-
-| Section | Holds |
-|---|---|
-| `## What and why` | what changes for the person using it, and why; the Looks lines |
-| `## Reuse` | where existing code was reused, or refactored so both uses share it; or `none: <what was searched>` |
-| `## Change` | the change id, or `none: <reason>`; the other repository's pull request, if any |
-| `## Tests` | each command run and its result, and the head it ran on, named once; updated after the last fix |
-| `## Review` | each review round: its findings and follow-ups, and how each was resolved |
-| `## Not verified` | what nothing has checked yet: the untested scenarios, anything not run |
-
-A change with a side in the other repository: open both pull requests, each linking the other.
-
-## 5. Independent review
-
-1. A **fresh** reviewer that wrote none of the code: a new sub-agent, or, where there are none, a
-   separate headless run (`claude -p`, `codex exec`). Its brief: read
-   `.agents/skills/ship/review-checklist.md` and follow it; the worktree path, the pull request
-   number (both, for a change across repositories), the change id; from round 2, the previous
-   findings and follow-ups, how each was resolved, and the head last reviewed. A gate failure
-   other than `protected` is a blocker; `protected` only means the owner merges, and is no
-   finding. It changes nothing.
-2. Every finding, a follow-up included: **fix** it, or **answer** it with a reason that cites the
-   code, a scenario or a rule. An answer is for a finding that is wrong; work you would rather skip
-   is no reason.
-3. Commit, and **self-check the fixes**: every check of the review checklist on
-   `git diff <head last reviewed>..HEAD`, as its *Round 2 and later* reviews them; fix and commit
-   what they find. Then gate, rerun the suites the fixes touch, push, and record the round in
-   `## Review`:
-   `R1 F2 [minor] <finding> → fixed`, or `→ answered: <reason>`. Name no commit there:
-   `## Tests` names the head, once.
-4. Review again with a fresh reviewer, round by round, while the last round returns
-   `Verdict: fail` (a `blocker` or `major` open). A round that passes ends the review: fix or
-   answer its follow-ups without another round, with one exception. When those fixes, what their
-   self-check fixed included, changed code (more than docs, comments or wording), one more round
-   reviews them. Passing, it ends the review the same way, its own follow-ups fixed or answered
-   without a further round; failing, the rounds go on, up to step 5's stop.
-5. A `blocker` or `major` still open after round 3: stop, list each open finding for the owner, do
-   not merge.
-
-## 6. Merge
-
-1. **Up to date.** `git fetch origin`; when `origin/main` has moved, merge it in, resolve any
-   conflict, rerun the gate and the suites the incoming commits or the resolution touch.
-2. **Lands.** Every feature the change names is `review: unreviewed` and every task is ticked (a
-   triage results branch keeps the `review` values triage wrote). Commit and push.
-3. **Reviewed head.** The final head may differ from the last reviewed head only by a clean merge
-   of `origin/main`, the commit of step 2, and commits fixing the last round's follow-ups and what
-   their self-check found (§5.3–5.4).
-   Anything else gets a review round (§5).
-4. **Final checks.** Update the pull request body to the final state, then
-   `node tools/gate/gate.mjs --local --pr <n>` passes, or fails only on `protected`. The suites are
-   green on the final commit (rerun any whose code changed after its run), and `## Tests` names that
-   head. CI's gate may be report-only (`reportOnly`): its green proves nothing.
-
-   Then mark it ready, `gh pr ready <n>`, wait a minute for the runs to register, and wait for the
-   checks CI runs on that head (`gh pr checks <n> --watch`). A project whose CI runs nothing on
-   pull requests has none. The gate's check failing only on `protected` is the owner's merge
-   (step 5), not a failure. Any other failing check is a failing suite: put the pull request back
-   to a draft (`gh pr ready <n> --undo`), fix it as §3.3 says, self-check the fix as §5.3 does, and
-   have a fresh reviewer review it as a round of §5, briefed with the head last reviewed; it
-   counts toward §5.5's stop. Then come back to this step. A check that never started (GitHub
-   refused the runner, or the account's Actions budget is spent) proves nothing either way: name
-   it under `## Not verified`, tell the owner in one line, and go on on the local suites' record.
-   When step 7 sends you back because `origin/main` moved, the merged-in head is marked ready
-   already: its checks run, and you wait for them here again before the merge.
-5. **Owner merges.** When the gate fails only on `protected` (a protected path; the list is in
-   `tools/gate/README.md`), or this is the other repository's side while that repository has no
-   `specs/`, the owner merges it, never you: with everything else done, hand it to the owner with
-   one line saying so, remove your local worktree (`git worktree remove <path>` from outside it;
-   the branch stays on the remote for the pull request), and stop here.
-6. **Hold.** `gh pr view <n> --json labels,comments,reviews`: a `hold` label, or a comment or
-   review of the owner's saying hold, stops here. Only the owner lifts it.
-7. **Still up to date.** `git fetch origin` and `git merge-base --is-ancestor origin/main HEAD`;
-   when it fails, go back to step 1.
-8. `gh pr merge <n> --squash --match-head-commit <final sha> --subject "<pull request title> (#<n>)"
-   --body "<the why, in a few lines>"`, the body ending in the branch's `Doc-Impact:` lines and any
-   trailer AGENTS.md's commit style requires.
-9. **Across repositories:** merge first the side the other depends on; the second waits until the
-   first is merged, then runs steps 7 and 8. A side the owner merges (step 5) is handed over the
-   same way, and its partner waits for it when it depends on it.
-
-**Never merge** on a red gate (a `protected` failure included: the owner merges those), a failing
-suite that is not pre-existing, an open finding, or the owner's hold; never the other repository's
-side while it has no `specs/`; and never with `--admin` or any other bypass.
-
-## 7. After the merge
-
-- `git push origin --delete <branch>`, then `git worktree remove <path>` from outside the worktree.
-- Hand back the pull request link and the merge commit. The features now wait on the owner's
-  to-review list: name them, what the proposal's `## Review` says the owner looks at and where,
-  and the scenarios left untested.
+## 5. Merge & Cleanup
+1. Fetch `origin/main`; if moved, merge it in and re-run gate + affected suites. Ensure all tasks are ticked and named specs are `review: unreviewed` (except triage branches). Any post-review change beyond a clean `origin/main` merge, task ticks, and §4 follow-ups needs a review round.
+2. Update PR body, run `node tools/gate/gate.mjs --local --pr <n>`, and confirm local suites are green on the final head.
+3. Mark ready (`gh pr ready <n>`) and watch CI (`gh pr checks <n> --watch`). A `protected`-only gate failure is not a CI failure (§5.4). On any other CI failure, return to draft (`gh pr ready <n> --undo`), fix, self-check, and run a fresh review round (counts toward round 3 stop). If GitHub never starts a runner (e.g. Actions quota), note under `## Not verified`, tell the owner, and rely on local suites.
+4. **Owner-merge / hold stop:** If `gate.mjs` fails on `protected`, this is a partner repo without `specs/`, or `gh pr view <n>` shows a `hold` label or owner hold comment, do **not** merge — remove local worktree, keep remote branch, and hand to the owner.
+5. Re-verify `git merge-base --is-ancestor origin/main HEAD` (if false, return to §5.1). Squash-merge (`gh pr merge <n> --squash --match-head-commit <sha> --subject "<PR title> (#<n>)" --body "<why + trailers>"`). Never use `--admin`. Cross-repo: merge the dependency first.
+6. Delete remote branch (`git push origin --delete <branch>`) and local worktree (`git worktree remove <path>`). Report PR link, merge commit, features awaiting review (with `## Review` location), and untested scenarios.
