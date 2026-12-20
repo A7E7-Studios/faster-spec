@@ -1,11 +1,11 @@
 ---
 name: ship
-description: Build, verify, review, and merge an approved change (or no-folder refactor/tooling/docs change, or triage results branch) end to end — worktree, reuse-first sub-agents, tests, formality gate, self-check, draft PR, fresh review rounds, final CI check, and squash merge.
+description: Build, verify, review, and merge an approved change (or no-folder refactor/tooling/docs change, or triage results branch) end to end — worktree, reuse-first sub-agents, tests, formality gate, self-check, draft PR, fix-driven fresh review rounds, final CI check, and squash merge.
 ---
 
 # Ship a change
 
-You coordinate; sub-agents may implement independent tasks. Merge only when the gate, suites, CI, and independent review are clean. Formats: `specs/README.md`, `changes/README.md`.
+You coordinate; sub-agents may implement independent tasks. Merge only when the gate and suites are clean and independent review has ended (§4). Formats: `specs/README.md`, `changes/README.md`.
 
 ## 1. Start
 - Behaviour change (fix included) without a change folder? Run **spec** first.
@@ -28,16 +28,16 @@ You coordinate; sub-agents may implement independent tasks. Merge only when the 
 4. **Self-check:** Run every check of `review-checklist.md` on your branch + planned PR body, fix findings, commit, and re-run gate + affected suites.
 5. Push and open a **draft** PR (`gh pr create --draft`, or ready if the repo disallows drafts) so CI runs once on the final head. Title follows `AGENTS.md` commit style; body has `## What and why` (with Looks), `## Reuse`, `## Change` (with partner PR if cross-repo), `## Tests` (head SHA named once), `## Review`, and `## Not verified`.
 
-## 4. Independent Review (max 3 rounds)
-1. Launch a **fresh** reviewer (new sub-agent or headless run) that wrote none of the code, briefed with `.agents/skills/ship/review-checklist.md`, worktree path, PR number(s), change id, and (from round 2) prior findings/resolutions and last reviewed SHA.
+## 4. Independent Review
+1. Launch a **fresh** reviewer (new sub-agent or headless run) that wrote none of the code, briefed with `.agents/skills/ship/review-checklist.md`, worktree path, PR number(s), change id, round number, and (from round 2) prior findings/resolutions and last reviewed SHA.
 2. Fix every finding (or answer with a code/spec/rule citation if genuinely wrong). Commit, **self-check** `git diff <last-reviewed>..HEAD` against `review-checklist.md`, re-run gate + touched suites, push, and log in `## Review` (`R1 F2 [minor] <finding> → fixed`, naming no commit SHA).
-3. Loop while `Verdict: fail` (`blocker`/`major` open). A `pass` ends review; fix/answer remaining `minor`/`nit` follow-ups (if those fixes touch code beyond docs/comments/wording, run one final round).
-4. If a `blocker` or `major` stays open after round 3, stop and hand open findings to the owner.
+3. **The fixes decide the next round:** Run another round iff any fix (including self-check fixes) is **code**, or a `blocker`/`major` was answered rather than fixed (a rejected answer is fixed, or escalated only if it needs access, money, or another party's decision). Otherwise review ends. Non-code fixes are READMEs, comments, change folders, PR body, non-behavioural wording, and test-gap-only additions with PROOF lines where `## Tests` quotes the new test failing against reverted code then passing. When in doubt, treat as code.
+4. **Round 4+ scope & round 6+ stop:** From round 4, reviewers check only the fix diff and prior items. If round 6 or later fails with a `blocker`/`major` requiring a code fix or disputed answer, stop without merging and hand those findings to the requester with a recommendation (split, re-plan, or drop the scenario) — never ask whether to review again or merge as is.
 
 ## 5. Merge & Cleanup
-1. Fetch `origin/main`; if moved, merge it in and re-run gate + affected suites. Ensure all tasks are ticked and named specs are `review: unreviewed` (except triage branches). Any post-review change beyond a clean `origin/main` merge, task ticks, and §4 follow-ups needs a review round.
+1. Fetch `origin/main`; if moved, merge it in and re-run gate + affected suites. Ensure all tasks are ticked and named specs are `review: unreviewed` (except triage branches). Any post-review change beyond a clean `origin/main` merge, task ticks, and non-code §4.3 fixes needs a review round.
 2. Update PR body, run `node tools/gate/gate.mjs --local --pr <n>`, and confirm local suites are green on the final head.
-3. Mark ready (`gh pr ready <n>`) and watch CI (`gh pr checks <n> --watch`). A `protected`-only gate failure is not a CI failure (§5.4). On any other CI failure, return to draft (`gh pr ready <n> --undo`), fix, self-check, and run a fresh review round (counts toward round 3 stop). If GitHub never starts a runner (e.g. Actions quota), note under `## Not verified`, tell the owner, and rely on local suites.
+3. Mark ready (`gh pr ready <n>`) and watch CI (`gh pr checks <n> --watch`). A `protected`-only gate failure is not a CI failure (§5.4). On any other CI failure, return to draft (`gh pr ready <n> --undo`), fix, self-check, and run another review round if §4.3 calls for one. If GitHub never starts a runner (e.g. Actions quota), note under `## Not verified`, tell the owner, and rely on local suites.
 4. **Owner-merge / hold stop:** If `gate.mjs` fails on `protected`, this is a partner repo without `specs/`, or `gh pr view <n>` shows a `hold` label or owner hold comment, do **not** merge — remove local worktree, keep remote branch, and hand to the owner.
 5. Re-verify `git merge-base --is-ancestor origin/main HEAD` (if false, return to §5.1). Squash-merge (`gh pr merge <n> --squash --match-head-commit <sha> --subject "<PR title> (#<n>)" --body "<why + trailers>"`). Never use `--admin`. Cross-repo: merge the dependency first.
 6. Delete remote branch (`git push origin --delete <branch>`) and local worktree (`git worktree remove <path>`). Report PR link, merge commit, features awaiting review (with `## Review` location), and untested scenarios.
