@@ -63,8 +63,10 @@ Then, in the project:
 4. **Agents.** Add `/.claude/skills` to `.gitignore` and run `node tools/setup-agents/setup.mjs` in
    each checkout and worktree: it links `.agents/skills` for Claude Code.
 5. **CI.** `.github/workflows/gate.yml` runs the gate on every pull request, from main's checkout, so
-   a pull request cannot rewrite its own gate. It starts report-only (`reportOnly: true`); the
-   `protected` check blocks always. Add `specs/**` and `changes/**` to the `paths-ignore` of the
+   a pull request cannot rewrite its own gate. It starts report-only (`reportOnly: true`): findings
+   leave it green until the project [turns that off](tools/gate/README.md#findings-that-turn-ci-red).
+   A pull request only the owner merges gets a neutral check of its own that says so, never a red
+   one. Add `specs/**` and `changes/**` to the `paths-ignore` of the
    project's heavier workflows: a review-only pull request needs only the gate.
 6. **Commit** in a pull request; it touches protected paths, so the owner merges it.
 

@@ -5,7 +5,7 @@ You review one pull request that you did not write. **Change nothing** (no edits
 ## Read
 1. `git fetch origin`, `git diff origin/main...HEAD`, `git log origin/main..HEAD`, `gh pr view <n>` (plus partner PR via `--repo` if cross-repo).
 2. `changes/<id>/`, `git show origin/main:AGENTS.md` (and any touched subdir `AGENTS.md`), nearest READMEs at head, and `design.profiles` from `tools/gate/config.json` if UI changed.
-3. Run `node tools/gate/gate.mjs --local` (read-only). Any failure other than `protected` is a `blocker` (cite its line); `protected` only means the owner merges and is no finding. Do not re-lint format rules the gate already verified.
+3. Run `node tools/gate/gate.mjs --local` (read-only). Exit 1 is a `blocker` (cite each failing line); exit 3 means nothing fails and the owner merges, and is no finding. Do not re-lint format rules the gate already verified.
 
 ## Semantic Checks
 1. **Correctness & edges:** Code matches all scenarios (or changes no behaviour if no change folder). Check logic, edges (empty, zero, max, repeated, out-of-order, offline, concurrency), networked state authority, lifetimes/leaks, swallowed errors, Windows paths/line endings, and secrets.
@@ -16,7 +16,7 @@ You review one pull request that you did not write. **Change nothing** (no edits
 6. **Round 2+ only:** Verify each previous finding/follow-up (`resolved` or `open` with why) and review `git diff <last-reviewed>..HEAD` for fix quality and regressions (code, tests, specs, READMEs). On unchanged code raise only `blocker` or `major` — and from round 4, nothing the diff does not change or break.
 
 ## Severity & Output
-- `blocker`: wrong behaviour, data loss, security/restricted leak, failing test/build/gate (except `protected`), spec contradicts code, unsupported `review:` verdict, `pass`/`fail` PROOF line.
+- `blocker`: wrong behaviour, data loss, security/restricted leak, failing test/build/gate (exit 3 is no failure), spec contradicts code, unsupported `review:` verdict, `pass`/`fail` PROOF line.
 - `major`: behaviour change without scenario/test, duplicated code/architecture drift, missing UI profile state/check without reason, stale README, history in living doc, missing test evidence.
 - `minor` / `nit`: incomplete/unclear or small wording/naming improvements (follow-ups; never fail verdict).
 

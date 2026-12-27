@@ -77,8 +77,9 @@ triage can batch the reviews that need the same setup.
 3. **Ship**, once the owner has said to build it. The ship skill builds the change on the same
    branch, sets every feature the change names to `review: unreviewed`, and merges the code, the
    spec edits and the change folder in one pull request once the gate and the suites are clean and
-   the independent review has ended. A pull request that fails the gate's `protected` check
-   ([its paths](../tools/gate/README.md#protected-paths)) is merged by the owner, never by an agent.
+   the independent review has ended. A pull request that touches a
+   [protected path](../tools/gate/README.md#protected-paths) is merged by the owner, never by an
+   agent; the gate says so without failing.
 4. **To review.** The features are `unreviewed` on main; the folder tells triage what the owner
    looks at.
 5. **Triage.** The [triage skill](../.agents/skills/triage/SKILL.md) records the owner's verdict

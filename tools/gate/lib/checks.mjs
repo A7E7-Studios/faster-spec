@@ -1,5 +1,6 @@
 // The gate's checks. Each takes the context and returns { id, title, status, summary, findings }.
-// status: pass | fail | skip. A finding is { level: 'fail'|'info', file?, line?, message }.
+// status: pass | fail | skip, and `owner` from checkProtected alone: nothing is wrong, and the owner
+// merges. A finding is { level: 'fail'|'owner'|'info', file?, line?, message }.
 import path from 'node:path';
 import { matches } from './glob.mjs';
 import { splitLines, fenceMask, stripInlineCode, anchors, links, PROOF_LINE } from './markdown.mjs';
@@ -845,11 +846,13 @@ export function checkDesign(ctx) {
 
 // ---------------------------------------------------------------------------------------------
 
-export const PROTECTED_MESSAGE = 'the owner merges this PR; agents never do';
+/** The one sentence for it: in the verdict, in each finding, and as the name of the note on the PR. */
+export const OWNER_MERGES = 'the owner merges this PR; agents never do';
 
 /**
  * A PR that touches a protected path (config.json `protectedPaths`: the gate, the workflows, the
- * skills) can weaken the checks that let agents merge, so it fails here: the owner merges it.
+ * skills) can weaken the checks that let agents merge, so the owner merges it. That is a result of
+ * its own (`owner`), not a failure: nothing in the PR needs fixing.
  */
 export function checkProtected(ctx) {
   const globs = ctx.config.protectedPaths ?? [];
@@ -861,12 +864,15 @@ export function checkProtected(ctx) {
     if (!hit.length) continue;
     for (const c of hit) all.add(c.path);
     const eg = hit.slice(0, 3).map((c) => c.path).join(', ');
-    findings.push(fail(`${PROTECTED_MESSAGE}: it touches ${hit.length} path(s) under ${g} (${eg}${hit.length > 3 ? ', …' : ''})`));
+    findings.push(finding('owner')(`${OWNER_MERGES}: it touches ${hit.length} path(s) under ${g} (${eg}${hit.length > 3 ? ', …' : ''})`));
   }
-  return result('protected', 'protected paths', findings, all.size ? `${all.size} protected path(s) touched` : `none touched (${globs.join(', ')})`);
+  return result('protected', 'protected paths', findings, all.size ? `${all.size} protected path(s) touched: the owner merges` : `none touched (${globs.join(', ')})`, all.size ? 'owner' : 'pass');
 }
 
-/** Checks whose failure fails the run even when it is report-only: safety boundaries. */
+/**
+ * Checks whose failure fails the run even when it is report-only: safety boundaries. `protected`
+ * fails only when it cannot answer (it crashed), and a run that does not know who merges must not pass.
+ */
 export const ALWAYS_BLOCKING = ['protected'];
 
 export const CHECKS = [checkSpecs, checkChanges, checkHistory, checkBudgets, checkLinks, checkReadme, checkPr, checkKit, checkDesign, checkProtected];

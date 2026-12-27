@@ -5,7 +5,7 @@ description: Build, verify, review, and merge an approved change (or no-folder r
 
 # Ship a change
 
-You coordinate; sub-agents may implement independent tasks. Merge only when the gate and suites are clean and independent review has ended (§4). Formats: `specs/README.md`, `changes/README.md`.
+You coordinate; sub-agents may implement independent tasks. Merge only when the gate exits 0, the suites are clean and independent review has ended (§4); exit 3 is the owner's to merge, never yours (§5.4). Formats: `specs/README.md`, `changes/README.md`.
 
 ## 1. Start
 - Behaviour change (fix included) without a change folder? Run **spec** first.
@@ -23,7 +23,7 @@ You coordinate; sub-agents may implement independent tasks. Merge only when the 
 
 ## 3. Verify & Draft PR
 1. Commit per `AGENTS.md` commit style (add `Doc-Impact: none; <reason>` when a nearest README intentionally stays unchanged).
-2. Run `node tools/gate/gate.mjs --local` until it passes (or fails *only* on `protected`).
+2. Run `node tools/gate/gate.mjs --local` until it exits 0, or 3: nothing fails, and the owner merges (§5.4). Exit 1 is a finding to fix.
 3. Run all suites `AGENTS.md` names for touched paths (recording command, result, and head SHA). If a test fails, rerun once; if still red, test on `origin/main` — pre-existing failures are logged in `## Tests` and don't block; new failures block.
 4. **Self-check:** Run every check of `review-checklist.md` on your branch + planned PR body, fix findings, commit, and re-run gate + affected suites.
 5. Push and open a **draft** PR (`gh pr create --draft`, or ready if the repo disallows drafts) so CI runs once on the final head. Title follows `AGENTS.md` commit style; body has `## What and why` (with Looks), `## Reuse`, `## Change` (with partner PR if cross-repo), `## Tests` (head SHA named once), `## Review`, and `## Not verified`.
@@ -36,8 +36,8 @@ You coordinate; sub-agents may implement independent tasks. Merge only when the 
 
 ## 5. Merge & Cleanup
 1. Fetch `origin/main`; if moved, merge it in and re-run gate + affected suites. Ensure all tasks are ticked and named specs are `review: unreviewed` (except triage branches). Any post-review change beyond a clean `origin/main` merge, task ticks, and non-code §4.3 fixes needs a review round.
-2. Update PR body, run `node tools/gate/gate.mjs --local --pr <n>`, and confirm local suites are green on the final head.
-3. Mark ready (`gh pr ready <n>`) and watch CI (`gh pr checks <n> --watch`). A `protected`-only gate failure is not a CI failure (§5.4). On any other CI failure, return to draft (`gh pr ready <n> --undo`), fix, self-check, and run another review round if §4.3 calls for one. If GitHub never starts a runner (e.g. Actions quota), note under `## Not verified`, tell the owner, and rely on local suites.
-4. **Owner-merge / hold stop:** If `gate.mjs` fails on `protected`, this is a partner repo without `specs/`, or `gh pr view <n>` shows a `hold` label or owner hold comment, do **not** merge — remove local worktree, keep remote branch, and hand to the owner.
-5. Re-verify `git merge-base --is-ancestor origin/main HEAD` (if false, return to §5.1). Squash-merge (`gh pr merge <n> --squash --match-head-commit <sha> --subject "<PR title> (#<n>)" --body "<why + trailers>"`). Never use `--admin`. Cross-repo: merge the dependency first.
+2. Update PR body, run `node tools/gate/gate.mjs --local --pr <n>` (exit 0 or 3), and confirm local suites are green on the final head.
+3. Mark ready (`gh pr ready <n>`) and watch CI (`gh pr checks <n> --watch`). Green checks alone never mean you may merge: read §5.4 first. On a CI failure, return to draft (`gh pr ready <n> --undo`), fix, self-check, and run another review round if §4.3 calls for one. If GitHub never starts a runner (e.g. Actions quota), note under `## Not verified`, tell the owner, and rely on local suites.
+4. **Owner-merge / hold stop:** If `gate.mjs` exits 3 or says `the owner merges this PR; agents never do`, `gh pr checks <n>` lists a check of that name (`skipping`: it is neutral, neither failed nor waived), this is a partner repo without `specs/`, or `gh pr view <n>` shows a `hold` label or owner hold comment, do **not** merge — remove local worktree, keep remote branch, and hand to the owner.
+5. Re-verify `git merge-base --is-ancestor origin/main HEAD` (if false, return to §5.1). Only when `gate.mjs --local` exited 0 on this head, squash-merge (`gh pr merge <n> --squash --match-head-commit <sha> --subject "<PR title> (#<n>)" --body "<why + trailers>"`). Never use `--admin`. Cross-repo: merge the dependency first.
 6. Delete remote branch (`git push origin --delete <branch>`) and local worktree (`git worktree remove <path>`). Report PR link, merge commit, features awaiting review (with `## Review` location), and untested scenarios.

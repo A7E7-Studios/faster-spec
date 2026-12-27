@@ -37,7 +37,7 @@ merges that the builder did not run itself.
   again on the fixed head
 
 #### Scenario: The gate's owner-merge result is no failure
-- **WHEN** the gate's CI check fails only because the pull request touches a protected path
+- **WHEN** every CI check on the ready head passes, and the gate's note there says the owner merges
 - **THEN** the pull request is handed to the owner to merge, and nothing is fixed or reviewed for it
 
 #### Scenario: Main moves after the pull request is ready

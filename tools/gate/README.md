@@ -27,20 +27,21 @@ earlier job can have changed the tools it runs with.
 | `--main <ref>` | main, default `origin/main`; CI passes `--main HEAD` |
 | `--pr <n>` | also run the `pr` check on PR n's description |
 | `--pr-body <file>` | read that description from a file instead |
-| `--report-only` | print what would fail and exit 0 (except `protected`, which always blocks) |
-| `--json-out <file>`, `--json` | write the JSON report to a file (local use; CI keeps only the summary); print it instead of the summary |
+| `--report-only` | print what would fail and exit 0, or 3 when the owner merges |
+| `--json-out <file>`, `--json` | write the JSON report to a file (in CI, for `owner-note.mjs`); print it instead of the summary |
 | `--config <file>`, `--repo <dir>` | another config; another repository |
 
 Exit: **0** pass, **1** fail, **2** usage or setup error (an unknown option, a revision that does not
-resolve, no merge base, an unreadable config or PR description). In GitHub Actions
+resolve, no merge base, an unreadable config or PR description), **3** nothing fails and
+[the owner merges this PR](#protected-paths), never an agent. In GitHub Actions
 (`GITHUB_ACTIONS=true`) and without `--local`, `reportOnly: true` in `config.json` makes a failing
 run exit 0 and head its summary `WOULD FAIL`; every other run is strict unless `--report-only`, so
 `--base origin/main --head HEAD --pr <n>` gives the same verdict as `--local --pr <n>`. Report-only
-never covers [`protected`](#protected-paths): a PR that touches a protected path exits 1 always.
+never turns a 3 into a 0.
 
-The summary on stdout is Markdown — a verdict line, a table of checks, every failing finding with
-`file:line`, then information (each `review` value the PR sets first) — so CI appends it to
-`$GITHUB_STEP_SUMMARY` unchanged.
+The summary on stdout is Markdown — a verdict line, a table of checks, the paths that make the PR
+the owner's to merge, every failing finding with `file:line`, then information (each `review` value
+the PR sets first) — so CI appends it to `$GITHUB_STEP_SUMMARY` unchanged.
 
 ## What it reads
 
@@ -68,7 +69,7 @@ The PR description comes from `--pr-body`, else from the Actions event payload
 | `pr` | with `--pr` only: the PR changes code and its description lacks a non-empty `## Tests` or `## Review` |
 | `kit` | in a project that carries the kit (it has `tools/kit/lock.json`): a file the lock lists is missing or holds other bytes than its git blob id; a file under a path the kit owns is neither in the lock nor one the project owns (`projectOwned`, its `tools/gate/config.json` among them); or the PR deletes the lock. A drift main already had is information for a PR that touches neither a kit file nor the lock (a change to the project's own files touches neither). Skipped where there is no lock, the kit's own repository among them ([tools/kit](../kit/README.md)) |
 | `design` | with a `design` block in `config.json`: its `tokens` or `brief` file, or a file its `profiles` names, is missing at head. Skipped without the block |
-| `protected` | the PR touches a protected path: **the owner merges this PR; agents never do**. Never report-only; see [Protected paths](#protected-paths) |
+| `protected` | never for a path the PR touches: that is the result `OWNER MERGES`, not a failure ([Protected paths](#protected-paths)). It fails only when it cannot answer (it crashed), report-only or not |
 
 Rules the table leaves implicit:
 
@@ -106,9 +107,8 @@ Rules the table leaves implicit:
 
 The rules agents work by, the procedures they follow, their permissions and hooks, and the tools
 that judge and list their work never change through a PR that merges itself. A PR that touches any
-path matching `config.json` `protectedPaths` fails `protected` with "the owner merges this PR;
-agents never do", and the ship skill never merges a PR that fails it. The globs match without
-regard to case, as a Windows checkout loads `claude.md` for `CLAUDE.md`. Every repository protects
+path matching `config.json` `protectedPaths` is the owner's to merge, and the ship skill never
+merges it. The globs match without regard to case, as a Windows checkout loads `claude.md` for `CLAUDE.md`. Every repository protects
 the globs below; one may add its own owner paths to its `config.json`.
 
 | Glob | Covers |
@@ -124,15 +124,47 @@ the globs below; one may add its own owner paths to its `config.json`.
 | `**/.claude/**` | agent settings, permissions, hooks and skills, at the root and in any subtree |
 | `**/.mcp.json` | the MCP servers an agent is given, at the root and in any subtree |
 
-`protected` is a safety boundary, so `reportOnly` never covers it: while the other checks only
-report, a failing `protected` still makes the run exit 1 and heads the summary `FAIL (protected)`.
-The JSON report lists what fails the run in `blocking`.
+That is a result of its own, not a failure, since nothing in the PR needs fixing; and it is a safety
+boundary, so it stands beside every other result, report-only or not. One sentence says it
+everywhere, **the owner merges this PR; agents never do**:
+
+| Where | What says it |
+|---|---|
+| the exit code | 3 when nothing fails the run, 1 when something does; never 0 |
+| the summary | its verdict line, and `### The owner merges` with the paths |
+| the JSON report | `ownerMerges: true`; `conclusion` is `owner-merges` when no check fails |
+| the pull request | a check of its own, named with that sentence, beside a green or red `gate` |
+
+### The note on the pull request
+
+After the gate, the CI job runs `owner-note.mjs` on the JSON report. When the owner merges, it
+creates a check run on the PR's head commit with the conclusion `neutral`: GitHub counts it neither
+as failed nor as pending, and `gh pr checks` lists it by its name as `skipping`.
+
+- **It belongs to one commit.** A push starts without it, so it is gone once the PR no longer
+  touches a protected path. A second run on the same commit never removes it.
+- **Without it the job is red.** When GitHub refuses the note, `owner-note.mjs` exits 1: a green
+  `gate` alone would read as an agent's to merge.
+- **It holds no merge.** GitHub takes `neutral` as passed, for a required check and for auto-merge
+  alike, so never make it a required check: it is a sign, and what stops an agent is its rules.
+  GitHub lists it under any workflow that ran on the commit, not always under `gate`.
+- **Its permission** is `checks: write`, the job's one write permission. The token goes to the
+  step that writes the note, never to the one that reads the PR.
+
+### Findings that turn CI red
+
+With `"reportOnly": true` a finding leaves `gate` green and stands in its summary as `WOULD FAIL`.
+With `"reportOnly": false` in the `config.json` on main, every check of [the table](#checks) that
+fails turns `gate` red. To see what that would be, run `node tools/gate/gate.mjs --local --pr <n>`
+on open pull requests: it is always strict. The `pr` check reads the description as it was at the
+event that started the run, so a description mended later counts from the next push. What red
+stops is GitHub's setting: only a required `gate` holds a merge.
 
 ## config.json
 
 | Key | What |
 |---|---|
-| `reportOnly` | `true`: a run in GitHub Actions prints what would fail and exits 0. `--local` and runs elsewhere ignore it |
+| `reportOnly` | `true`: a run in GitHub Actions prints what would fail and does not fail for it ([Findings that turn CI red](#findings-that-turn-ci-red)). `--local` and runs elsewhere ignore it |
 | `ignore` | globs of paths that are not ours (vendored packages, samples) |
 | `protectedPaths` | globs of the paths only the owner merges ([Protected paths](#protected-paths)) |
 | `livingDocs` | `{ include, exclude }`: globs of the living docs, the docs that state what IS and that the history lint reads. Change folders are planning, never living |
@@ -154,26 +186,30 @@ Globs: `**` spans folders, `*` and `?` stay inside one.
 ## JSON report
 
 ```
-{ version: 1, reportOnly, conclusion: "pass" | "fail", wouldFail: [check ids], blocking: [check ids],
-  pr, base, head, main, mergeBase, changedFiles, docImpact: [{ sha, reason, line }], notes,
-  checks: [{ id, title, status: "pass" | "fail" | "skip", summary,
-             findings: [{ level: "fail" | "info", message, file?, line?, notice? }] }] }
+{ version: 2, reportOnly, conclusion: "pass" | "owner-merges" | "fail", wouldFail: [check ids],
+  blocking: [check ids], ownerMerges: true | false, pr, base, head, main, mergeBase, changedFiles, docImpact: [{ sha, reason, line }], notes,
+  checks: [{ id, title, status: "pass" | "fail" | "skip" | "owner", summary,
+             findings: [{ level: "fail" | "owner" | "info", message, file?, line?, notice? }] }] }
 ```
+
+`blocking` lists what fails the run. `ownerMerges` is independent of `conclusion`: a PR can fail and
+be the owner's to merge. Only `protected` has the status and the level `owner`.
 
 ## Layout
 
 | File | Holds |
 |---|---|
 | `gate.mjs` | the command line |
+| `owner-note.mjs` | CI's step that puts [the note](#the-note-on-the-pull-request) on the PR |
 | `config.json`, `config.template.json` | this repository's config; the starter a new project copies |
-| `lib/index.mjs` | `runGate()`, `loadConfig()` |
+| `lib/index.mjs` | `runGate()`, `exitCode()`, `loadConfig()` |
 | `lib/checks.mjs` | the checks; `readDomains`, `readSystems` and `specsLayout`, which the overview may reuse |
 | `lib/context.mjs` | revisions, changed paths, the Markdown diff, commits, nearest README |
 | `lib/kit.mjs` | the lock: `parseLock`, `blobId`, `kitProblems`; shared with [`tools/kit`](../kit/README.md) |
 | `lib/spec.mjs` | `parseSpec`, `parseChange`, `parseProof`, `parseLook`, front matter, scenario slugs, the spec text and the derived states (`isTested`, `reviewState`); shared with [`tools/overview`](../overview/README.md) |
 | `lib/git.mjs` | reads a repository at a revision through git objects |
 | `lib/markdown.mjs` | fences, inline code, heading anchors, links, a document's first heading and paragraph |
-| `lib/diff.mjs`, `lib/glob.mjs`, `lib/trailers.mjs`, `lib/pr.mjs`, `lib/report.mjs` | diff parsing, globs, `Doc-Impact`, the PR description, the Markdown summary |
+| `lib/diff.mjs`, `lib/glob.mjs`, `lib/trailers.mjs`, `lib/pr.mjs`, `lib/report.mjs` | diff parsing, globs, `Doc-Impact`, the PR description, the Markdown summary and the note's content |
 
 ## Tests
 
@@ -182,6 +218,7 @@ cd tools/gate && npm test        # node --test; builds throwaway repositories in
 ```
 
 Every check has passing and failing cases on small repositories built by `test/helpers.mjs`;
-`test/units.test.mjs` covers the parsers. The tests run on `config.template.json` without its
+`test/units.test.mjs` covers the parsers. The note is posted to a stand-in for GitHub's API, and the
+workflow's Gate step runs in bash with a stand-in for the gate. The tests run on `config.template.json` without its
 `design` block, since a test repository holds no house style; the `design` check's tests pass it
 back in.

@@ -57,8 +57,8 @@ The workflow is the one the kit ships: [specs/README.md](specs/README.md),
 - **Only the owner's word sets `review: approved` or `changes-requested`** on a spec; agents write
   `unreviewed`, and `test:` PROOF lines.
 - **The owner merges.** Nearly every pull request here touches a protected path
-  ([the list](tools/gate/README.md#protected-paths)), so the gate's `protected` check fails it and
-  the owner merges it, never an agent.
+  ([the list](tools/gate/README.md#protected-paths)): the gate then exits 3 and says "the owner
+  merges this PR; agents never do", with every check green. No green check makes it an agent's.
 
 ## Worktrees
 
