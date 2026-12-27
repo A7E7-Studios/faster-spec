@@ -8,7 +8,7 @@ import { CHECKS, ALWAYS_BLOCKING } from './checks.mjs';
 import { ID, pathProblem } from './spec.mjs';
 
 export { Repo } from './git.mjs';
-export { formatSummary } from './report.mjs';
+export { formatSummary, ownerNote } from './report.mjs';
 
 export const DEFAULT_CONFIG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'config.json');
 
@@ -82,9 +82,10 @@ export function designProblems(d) {
 
 /**
  * Runs every check. Options: repo (Repo or dir), base, head, main, pr, prBody, config, reportOnly.
- * Returns the JSON report: { conclusion: pass|fail, wouldFail: [ids], blocking: [ids], checks, ... }
- * where `blocking` is what fails the run: every failing check, or under reportOnly only the
- * always-blocking ones (`protected`).
+ * Returns the JSON report: { conclusion: pass|owner-merges|fail, wouldFail: [ids], blocking: [ids],
+ * ownerMerges, checks, ... } where `blocking` is what fails the run: every failing check, or under
+ * reportOnly only the always-blocking ones. `ownerMerges` stands beside any of them: the PR touches a
+ * protected path, so the owner merges it, whatever else the gate finds.
  */
 export function runGate(opts) {
   const repo = opts.repo instanceof Repo ? opts.repo : Repo.open(opts.repo ?? process.cwd());
@@ -100,14 +101,16 @@ export function runGate(opts) {
   });
   const wouldFail = checks.filter((c) => c.status === 'fail').map((c) => c.id);
   const reportOnly = Boolean(opts.reportOnly ?? config.reportOnly);
+  const ownerMerges = checks.some((c) => c.status === 'owner');
   // A safety boundary fails the run even when the rest only reports.
   const blocking = wouldFail.filter((id) => !reportOnly || ALWAYS_BLOCKING.includes(id));
   return {
-    version: 1,
+    version: 2,
     reportOnly,
-    conclusion: wouldFail.length ? 'fail' : 'pass',
+    conclusion: wouldFail.length ? 'fail' : ownerMerges ? 'owner-merges' : 'pass',
     wouldFail,
     blocking,
+    ownerMerges,
     pr: ctx.pr,
     base: ctx.base,
     head: ctx.head,
@@ -118,4 +121,10 @@ export function runGate(opts) {
     notes: ctx.notes,
     checks,
   };
+}
+
+/** The exit code of a run: 1 something fails it, 3 nothing does and the owner merges, 0 neither. */
+export function exitCode(report) {
+  if (report.blocking.length) return 1;
+  return report.ownerMerges ? 3 : 0;
 }

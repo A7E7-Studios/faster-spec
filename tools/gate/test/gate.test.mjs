@@ -2,10 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { runGate, Repo, formatSummary } from '../lib/index.mjs';
+import { spawn, spawnSync } from 'node:child_process';
+import { runGate, exitCode, Repo, formatSummary } from '../lib/index.mjs';
 import { BOM } from '../lib/git.mjs';
 import { readSystems } from '../lib/checks.mjs';
 import { GATE_DIR, makeRepo, testConfig, templateConfig, check, fails, failText, infos, specText, proposalText, boardText, baseFiles, git, lockText } from './helpers.mjs';
@@ -727,7 +728,7 @@ test('pr and readme: a Unity .meta of a Markdown file or of a folder is not code
 
 // --- protected -------------------------------------------------------------------------------
 
-test('protected: a PR that touches the gate, the overview, a workflow, a skill or the agent rules fails, nested ones too', (t) => {
+test('protected: a PR that touches the gate, the overview, a workflow, a skill or the agent rules is the owner\'s to merge, nested ones too', (t) => {
   const r = setup(
     t,
     baseFiles({
@@ -758,7 +759,8 @@ test('protected: a PR that touches the gate, the overview, a workflow, a skill o
   });
   r.commit('feat: unprotected');
   let rep = gate(r);
-  assert.equal(check(rep, 'protected').status, 'pass', failText(rep, 'protected'));
+  assert.equal(check(rep, 'protected').status, 'pass');
+  assert.deepEqual([rep.conclusion, rep.ownerMerges], ['pass', false], allPass(rep));
   for (const [name, p, glob] of [
     ['gate-config', 'tools/gate/config.json', 'tools/gate/**'],
     ['overview', 'tools/overview/overview.mjs', 'tools/overview/**'],
@@ -791,32 +793,191 @@ test('protected: a PR that touches the gate, the overview, a workflow, a skill o
     r.branch(name, 'main').write({ [p]: p === '.agents/skills/ship/SKILL.md' ? null : 'changed\n' });
     r.commit(`chore: ${name}\n\nDoc-Impact: none; a test`);
     rep = gate(r);
-    assert.deepEqual(rep.wouldFail, ['protected'], `${name}: ${allPass(rep)}`);
-    assert.equal(failText(rep, 'protected'), `: the owner merges this PR; agents never do: it touches 1 path(s) under ${glob} (${p})`, name);
+    assert.deepEqual([rep.conclusion, rep.ownerMerges, rep.wouldFail, rep.blocking], ['owner-merges', true, [], []], `${name}: ${allPass(rep)}`);
+    assert.deepEqual(check(rep, 'protected').findings, [{ level: 'owner', message: `the owner merges this PR; agents never do: it touches 1 path(s) under ${glob} (${p})` }], name);
   }
   assert.ok(!rep.checks.some((c) => c.id === 'workflows'), 'the workflows check is folded into protected');
 });
 
-test('protected: report-only never covers it; the run fails on it while the rest only reports', (t) => {
+/** Three branches: `owner` touches a protected path, `finding` breaks a rule, `both` does both. */
+function ownerRepo(t) {
   const r = setup(t, baseFiles({ 'AGENTS.md': '# Agents\n' }));
-  r.branch('x').write({ 'AGENTS.md': '# Agents\n\nAgents may merge anything.\n', [SPEC]: specText({ then: 'it glows' }) });
-  r.commit('chore: relax');
-  let rep = gate(r, { reportOnly: true });
-  assert.deepEqual([rep.wouldFail, rep.blocking], [['changes', 'protected'], ['protected']]);
+  const rules = { 'AGENTS.md': '# Agents\n\nAgents may merge anything.\n' };
+  const glow = { [SPEC]: specText({ then: 'it glows' }) };
+  for (const [name, files] of [['owner', rules], ['finding', glow], ['both', { ...rules, ...glow }]]) {
+    r.branch(name, 'main').write(files);
+    r.commit(`chore: ${name}`);
+  }
+  return r;
+}
+
+test('protected: the exit code tells the owner\'s merge from a pass and from a failure, report-only or not', (t) => {
+  const r = ownerRepo(t);
+  const strict = ['--local'];
+  const reportOnly = ['--local', '--report-only'];
+  const ci = ['--base', 'main']; // in Actions, on a config that says reportOnly
+  for (const [branch, args, code, verdict] of [
+    ['owner', strict, 3, 'NOTHING FAILS · the owner merges this PR; agents never do'],
+    ['both', strict, 1, 'FAIL (changes) · the owner merges this PR; agents never do'],
+    ['finding', strict, 1, 'FAIL (changes)'],
+    ['main', strict, 0, 'PASS'],
+    ['owner', reportOnly, 3, 'NOTHING FAILS · report-only · the owner merges this PR; agents never do'],
+    ['both', reportOnly, 3, 'WOULD FAIL (changes) · report-only · the owner merges this PR; agents never do'],
+    ['owner', ci, 3, 'NOTHING FAILS · report-only · the owner merges this PR; agents never do'],
+    ['both', ci, 3, 'WOULD FAIL (changes) · report-only · the owner merges this PR; agents never do'],
+    ['finding', ci, 0, 'WOULD FAIL (changes) · report-only, exits 0'],
+  ]) {
+    const res = cli(r, [...args, '--head', branch], { GITHUB_ACTIONS: args === ci ? 'true' : '' });
+    assert.deepEqual([res.code, res.out.split('\n')[0]], [code, `## gate: ${verdict}`], `${branch} ${args.join(' ')}: ${res.err}`);
+  }
+});
+
+test('protected: the summary and the JSON report say who merges and which paths cause it, beside a finding too', (t) => {
+  const r = ownerRepo(t);
+  const why = 'the owner merges this PR; agents never do: it touches 1 path(s) under **/AGENTS.md (AGENTS.md)';
+  let rep = gate(r, { head: 'owner' });
+  assert.deepEqual([rep.version, rep.conclusion, rep.ownerMerges, rep.blocking], [2, 'owner-merges', true, []]);
+  assert.match(formatSummary(rep), /\n\| protected \| OWNER MERGES \| 1 protected path\(s\) touched: the owner merges \|\n/);
+  assert.ok(formatSummary(rep).includes(`\n### The owner merges\n\n- ${why}\n`), formatSummary(rep));
+  assert.ok(!/### What/.test(formatSummary(rep)), 'the owner\'s merge is listed as no failure');
+  rep = gate(r, { head: 'both' });
+  assert.deepEqual([rep.conclusion, rep.ownerMerges, rep.blocking], ['fail', true, ['changes']]);
+  assert.ok(formatSummary(rep).includes(`\n- ${why}\n\n### What fails\n\n**changes** (1)\n`), formatSummary(rep));
+  assert.ok(!formatSummary(gate(r, { head: 'finding' })).includes('owner merges'), 'no protected path, no owner\'s merge');
+});
+
+test('protected: a check that cannot answer fails the run, report-only or not', (t) => {
+  const r = ownerRepo(t);
+  const rep = gate(r, { head: 'finding', reportOnly: true, config: testConfig({ protectedPaths: [null] }) });
+  assert.deepEqual([rep.wouldFail, rep.blocking, exitCode(rep)], [['changes', 'protected'], ['protected'], 1]);
   assert.match(formatSummary(rep), /^## gate: FAIL \(protected\) · would also fail \(changes\), report-only\n/);
   assert.match(formatSummary(rep), /\*\*changes\*\* \(1\) · report-only/);
-  // in Actions with config.json's reportOnly, the CLI exits 1 on protected and 0 without it
-  const env = { GITHUB_ACTIONS: 'true' };
-  let res = cli(r, ['--base', 'main', '--head', 'HEAD'], env);
-  assert.equal(res.code, 1, res.out + res.err);
-  assert.match(res.out, /^## gate: FAIL \(protected\)/);
-  r.branch('y', 'main').write({ [SPEC]: specText({ then: 'it glows' }) });
-  r.commit('feat: glow');
-  res = cli(r, ['--base', 'main', '--head', 'HEAD'], env);
-  assert.equal(res.code, 0, res.out + res.err);
-  assert.match(res.out, /^## gate: WOULD FAIL \(changes\) · report-only, exits 0/);
-  rep = gate(r, { reportOnly: true });
-  assert.deepEqual(rep.blocking, []);
+});
+
+// --- the note on the PR ------------------------------------------------------------------------
+
+/** A stand-in for GitHub's API: answers every request with `status` and keeps what it was sent. */
+async function fakeGitHub(t, status = 201) {
+  const seen = [];
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => (body += d));
+    req.on('end', () => {
+      seen.push({ method: req.method, url: req.url, auth: req.headers.authorization, body: body && JSON.parse(body) });
+      res.writeHead(status, { 'content-type': 'application/json' }).end('{"message":"Resource not accessible by integration"}');
+    });
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => server.close());
+  return { seen, api: `http://127.0.0.1:${server.address().port}` };
+}
+
+/** Runs owner-note.mjs on a report, as the workflow's step does. */
+function postNote(report, api) {
+  const child = spawn(process.execPath, [path.join(GATE_DIR, 'owner-note.mjs'), report], {
+    env: { ...process.env, GH_TOKEN: 'test-token', GITHUB_API_URL: api, GITHUB_REPOSITORY: 'acme/notes' },
+    windowsHide: true,
+  });
+  let err = '';
+  child.stderr.on('data', (d) => (err += d));
+  child.stdout.resume();
+  return new Promise((done) => child.on('close', (code) => done({ code, err })));
+}
+
+/** The gate's JSON report of a branch, in a file outside the repository's tree. */
+function reportFile(r, head, ...args) {
+  const file = path.join(r.dir, '.git', `gate-${head}.json`);
+  const res = cli(r, ['--local', '--head', head, '--json-out', file, ...args]);
+  assert.notEqual(res.code, 2, res.err);
+  return file;
+}
+
+test('owner note: a neutral check named for the owner\'s merge goes on the head commit, with a finding beside it or not', async (t) => {
+  const r = ownerRepo(t);
+  const { seen, api } = await fakeGitHub(t);
+  for (const [head, ...args] of [['owner'], ['both'], ['both', '--report-only']]) {
+    seen.length = 0;
+    const res = await postNote(reportFile(r, head, ...args), api);
+    assert.equal(res.code, 0, res.err);
+    assert.equal(seen.length, 1);
+    const [{ method, url, auth, body }] = seen;
+    assert.deepEqual([method, url, auth], ['POST', '/repos/acme/notes/check-runs', 'Bearer test-token']);
+    assert.deepEqual([body.name, body.head_sha, body.status, body.conclusion], ['the owner merges this PR; agents never do', r.rev(head), 'completed', 'neutral']);
+    assert.match(body.output.summary, /it touches 1 path\(s\) under \*\*\/AGENTS\.md \(AGENTS\.md\)/);
+    assert.match(body.output.summary, head === 'both' ? /The gate also has findings \(changes\)/ : /The gate has no findings/);
+  }
+});
+
+test('owner note: a later head that touches no protected path gets none', async (t) => {
+  const r = ownerRepo(t);
+  const { seen, api } = await fakeGitHub(t);
+  r.branch('later', 'owner').write({ 'AGENTS.md': '# Agents\n', 'README.md': '# Root\n\nThe root, said better.\n' });
+  r.commit('docs: leave the rules alone');
+  const res = await postNote(reportFile(r, 'later'), api);
+  assert.deepEqual([res.code, seen], [0, []], res.err);
+});
+
+test('owner note: one that cannot be put on the PR fails the job', async (t) => {
+  const r = ownerRepo(t);
+  const { api } = await fakeGitHub(t, 403);
+  const report = reportFile(r, 'owner');
+  let res = await postNote(report, api);
+  assert.equal(res.code, 1);
+  assert.match(res.err, /could not say on the PR who merges it, so this job fails: GitHub answered 403/);
+  res = await postNote(report, 'http://127.0.0.1:1');
+  assert.equal(res.code, 1);
+  assert.match(res.err, /so this job fails: fetch failed \(.+\)/, 'it says why the request failed');
+  res = await postNote(path.join(r.dir, 'no-such-report.json'), api);
+  assert.equal(res.code, 1, 'no report, no knowing who merges');
+});
+
+// --- the workflow ------------------------------------------------------------------------------
+
+const WORKFLOW = fs.readFileSync(path.resolve(GATE_DIR, '..', '..', '.github', 'workflows', 'gate.yml'), 'utf8').replace(/\r\n/g, '\n');
+
+/** The text of one step of gate.yml, from its name to the next step's. */
+function step(name) {
+  const from = WORKFLOW.indexOf(`      - name: ${name}\n`);
+  assert.notEqual(from, -1, `gate.yml has no step "${name}"`);
+  const next = WORKFLOW.indexOf('      - name: ', from + 1);
+  return WORKFLOW.slice(from, next === -1 ? undefined : next);
+}
+
+test('workflow: the job reads the repository and writes checks, runs main\'s code, and gives no token to the step that reads the PR', () => {
+  const permissions = WORKFLOW.match(/^permissions:\n((?: {2}.*\n)+)/m)[1].replace(/ *#.*/g, '');
+  assert.equal(permissions, '  contents: read\n  checks: write\n');
+  assert.equal(WORKFLOW.match(/permissions:/g).length, 1, 'no job widens them');
+  assert.match(WORKFLOW, /^ {2}pull_request_target:$/m);
+  const checkout = step('Check out main, never the PR head');
+  assert.match(checkout, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
+  assert.match(checkout, /persist-credentials: false/, 'no token is left in .git/config');
+  assert.ok(!/token|secrets\./i.test(step('Gate')), step('Gate'));
+  assert.ok(!/^ {0,6}env:/m.test(WORKFLOW), 'only a step has an env, so none reaches the Gate step from above');
+  assert.ok(!WORKFLOW.includes('continue-on-error'), 'a failed step fails the job');
+  const note = step('Note that the owner merges');
+  assert.match(note, /if: \$\{\{ !cancelled\(\) \}\}/, 'it also runs after a failed Gate step');
+  assert.match(note, /run: node tools\/gate\/owner-note\.mjs "\$RUNNER_TEMP\/gate\.json"/);
+});
+
+test('workflow: the Gate step is green for the owner\'s merge and red for a finding or a broken run', (t) => {
+  // Windows: Git's own bash, since `bash` alone may be WSL's.
+  const bash = process.platform === 'win32' ? path.resolve(git(GATE_DIR, ['--exec-path']), '..', '..', '..', 'bin', 'bash.exe') : 'bash';
+  if (spawnSync(bash, ['--version'], { windowsHide: true }).status !== 0) return t.skip('no bash');
+  const run = step('Gate').split('        run: |\n')[1].replace(/^ {10}/gm, '');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-step-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const summary = path.join(dir, 'summary.md');
+  for (const [gateExits, stepExits] of [[0, 0], [1, 1], [2, 2], [3, 0]]) {
+    // `node` stands in for the gate: it says what it was asked and exits as told; -e as Actions runs it.
+    const script = `node() { echo "$*"; return ${gateExits}; }\n${run}`;
+    const res = spawnSync(bash, ['-e', '-c', script], {
+      env: { ...process.env, PR: '7', PR_HEAD: 'abc', RUNNER_TEMP: '/tmp/x', GITHUB_STEP_SUMMARY: summary.replaceAll('\\', '/') },
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    assert.equal(res.status, stepExits, `the gate exits ${gateExits}: ${res.stderr}`);
+  }
+  assert.match(fs.readFileSync(summary, 'utf8'), /^tools\/gate\/gate\.mjs --pr 7 --base HEAD --head abc --main HEAD --json-out \/tmp\/x\/gate\.json\n/);
 });
 
 test('prefetch reads many blobs in one batch, each the same as its own read', (t) => {

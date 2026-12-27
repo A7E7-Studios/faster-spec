@@ -1,6 +1,8 @@
 // The readable summary: Markdown that reads the same in a terminal and in $GITHUB_STEP_SUMMARY.
 
-const MARK = { pass: 'PASS', fail: 'FAIL', skip: 'SKIP' };
+import { OWNER_MERGES } from './checks.mjs';
+
+const MARK = { pass: 'PASS', fail: 'FAIL', skip: 'SKIP', owner: 'OWNER MERGES' };
 const MAX_LINES = 30;
 
 const sha = (s) => (s ? s.slice(0, 9) : '?');
@@ -11,14 +13,39 @@ function where(f) {
   return `\`${f.file}${f.line ? `:${f.line}` : ''}\` `;
 }
 
+/** Which protected paths make the PR the owner's to merge, one line per glob. */
+const ownerLines = (r) => r.checks.flatMap((c) => c.findings.filter((f) => f.level === 'owner').map((f) => `- ${esc(f.message)}`));
+
+/**
+ * The note CI puts on the PR's head commit when the owner merges it: the body of GitHub's "create a
+ * check run", or null. Neutral, since nothing failed. Its name is the whole message, because
+ * `gh pr checks` prints nothing else of it.
+ */
+export function ownerNote(r) {
+  if (!r.ownerMerges) return null;
+  // A report-only job is green with findings, so the note names them for the owner who merges.
+  const findings = r.wouldFail.length ? `The gate also has findings (${r.wouldFail.join(', ')}): see the summary of the check \`gate\`, red or green.` : 'The gate has no findings.';
+  return {
+    name: OWNER_MERGES,
+    head_sha: r.head,
+    status: 'completed',
+    conclusion: 'neutral',
+    output: {
+      title: 'Not a failure: only the owner may merge this',
+      summary: `${ownerLines(r).join('\n')}\n\n${findings}`,
+    },
+  };
+}
+
 export function formatSummary(r) {
   const out = [];
   const blocking = r.blocking ?? (r.reportOnly ? [] : r.wouldFail);
   const reported = r.wouldFail.filter((id) => !blocking.includes(id));
-  let verdict = 'PASS';
+  let verdict = r.ownerMerges ? 'NOTHING FAILS' : 'PASS';
   if (blocking.length) verdict = `FAIL (${blocking.join(', ')})${reported.length ? ` · would also fail (${reported.join(', ')}), report-only` : ''}`;
-  else if (r.conclusion === 'fail') verdict = `WOULD FAIL (${r.wouldFail.join(', ')}) · report-only, exits 0`;
-  else if (r.reportOnly) verdict = 'PASS · report-only';
+  else if (r.conclusion === 'fail') verdict = `WOULD FAIL (${r.wouldFail.join(', ')}) · report-only${r.ownerMerges ? '' : ', exits 0'}`;
+  else if (r.reportOnly) verdict += ' · report-only';
+  if (r.ownerMerges) verdict += ` · ${OWNER_MERGES}`;
   out.push(`## gate: ${verdict}`);
   out.push('');
   out.push(
@@ -30,6 +57,7 @@ export function formatSummary(r) {
   out.push('| Check | Result | Summary |');
   out.push('|---|---|---|');
   for (const c of r.checks) out.push(`| ${esc(c.id)} | ${MARK[c.status] ?? c.status} | ${esc(c.summary)} |`);
+  if (r.ownerMerges) out.push('', '### The owner merges', '', ...ownerLines(r));
   const failing = r.checks.filter((c) => c.status === 'fail');
   if (failing.length) {
     out.push('', blocking.length ? '### What fails' : '### What would fail');

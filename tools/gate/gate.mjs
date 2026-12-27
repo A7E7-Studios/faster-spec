@@ -5,9 +5,10 @@
 //   node tools/gate/gate.mjs --local [--report-only] [--pr <n>] [--json-out <file>]
 //   node tools/gate/gate.mjs --base <sha> --head <sha> [--pr <n>] [--json-out <file>] [--main <ref>]
 //
-// Exit: 0 pass (or report-only), 1 fail (protected always fails), 2 usage or setup error.
+// Exit: 0 pass (or report-only), 1 fail, 2 usage or setup error, 3 nothing fails and the owner merges
+// (a protected path; never 0, report-only or not, so nobody takes it for a pass).
 import fs from 'node:fs';
-import { runGate, loadConfig, DEFAULT_CONFIG, Repo, formatSummary } from './lib/index.mjs';
+import { runGate, exitCode, loadConfig, DEFAULT_CONFIG, Repo, formatSummary } from './lib/index.mjs';
 import { readPrBody } from './lib/pr.mjs';
 
 const USAGE = `usage:
@@ -17,12 +18,13 @@ options:
   --main <ref>        main (default origin/main); --local without --base judges head from its merge base with it
   --pr <n>            also check PR n's description (from --pr-body, the Actions event, or gh api)
   --pr-body <file>    the PR description, read from a file
-  --report-only       print what would fail and exit 0, except protected, which always blocks
-                      (in GitHub Actions, config.json reportOnly does the same)
+  --report-only       print what would fail and exit 0, or 3 when the owner merges (in GitHub Actions, config.json
+                      reportOnly does the same)
   --json-out <file>   write the JSON report
   --json              print the JSON report instead of the Markdown summary
   --config <file>     another config.json
-  --repo <dir>        the repository (default: the one holding the current directory)`;
+  --repo <dir>        the repository (default: the one holding the current directory)
+exit: 0 pass, 1 fail, 2 usage or setup error, 3 nothing fails and the owner merges this PR, never an agent`;
 
 function parseArgs(argv) {
   const o = { json: false, local: false, reportOnly: false };
@@ -115,4 +117,4 @@ try {
 
 if (args.jsonOut) fs.writeFileSync(args.jsonOut, JSON.stringify(report, null, 2) + '\n');
 process.stdout.write(args.json ? JSON.stringify(report, null, 2) + '\n' : formatSummary(report));
-process.exitCode = report.blocking.length ? 1 : 0;
+process.exitCode = exitCode(report);
