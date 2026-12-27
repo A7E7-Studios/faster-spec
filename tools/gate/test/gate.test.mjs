@@ -885,9 +885,9 @@ function postNote(report, api) {
 }
 
 /** The gate's JSON report of a branch, in a file outside the repository's tree. */
-function reportFile(r, head) {
+function reportFile(r, head, ...args) {
   const file = path.join(r.dir, '.git', `gate-${head}.json`);
-  const res = cli(r, ['--local', '--head', head, '--json-out', file]);
+  const res = cli(r, ['--local', '--head', head, '--json-out', file, ...args]);
   assert.notEqual(res.code, 2, res.err);
   return file;
 }
@@ -895,9 +895,9 @@ function reportFile(r, head) {
 test('owner note: a neutral check named for the owner\'s merge goes on the head commit, with a finding beside it or not', async (t) => {
   const r = ownerRepo(t);
   const { seen, api } = await fakeGitHub(t);
-  for (const head of ['owner', 'both']) {
+  for (const [head, ...args] of [['owner'], ['both'], ['both', '--report-only']]) {
     seen.length = 0;
-    const res = await postNote(reportFile(r, head), api);
+    const res = await postNote(reportFile(r, head, ...args), api);
     assert.equal(res.code, 0, res.err);
     assert.equal(seen.length, 1);
     const [{ method, url, auth, body }] = seen;

@@ -70,6 +70,7 @@ is kept for findings, and whoever reads only the list of checks must still learn
 - **GIVEN** a project whose gate does not only report
 - **WHEN** a pull request touches an owner path and breaks a rule of the gate
 - **THEN** `gate` is red for the finding, and the neutral note stands beside it
+- **AND** the note names the check that failed, as it does where the gate only reports and is green
 - **PROOF** test: tools/gate/test/gate.test.mjs::workflow: the Gate step is green for the owner's merge and red for a finding or a broken run
 - **PROOF** test: tools/gate/test/gate.test.mjs::owner note: a neutral check named for the owner's merge goes on the head commit, with a finding beside it or not
 
