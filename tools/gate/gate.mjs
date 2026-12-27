@@ -18,7 +18,8 @@ options:
   --main <ref>        main (default origin/main); --local without --base judges head from its merge base with it
   --pr <n>            also check PR n's description (from --pr-body, the Actions event, or gh api)
   --pr-body <file>    the PR description, read from a file
-  --report-only       print what would fail and exit 0 (in GitHub Actions, config.json reportOnly does the same)
+  --report-only       print what would fail and exit 0, or 3 when the owner merges (in GitHub Actions, config.json
+                      reportOnly does the same)
   --json-out <file>   write the JSON report
   --json              print the JSON report instead of the Markdown summary
   --config <file>     another config.json

@@ -23,6 +23,8 @@ const ownerLines = (r) => r.checks.flatMap((c) => c.findings.filter((f) => f.lev
  */
 export function ownerNote(r) {
   if (!r.ownerMerges) return null;
+  // A report-only job is green with findings, so the note names them for the owner who merges.
+  const findings = r.wouldFail.length ? `The gate also has findings (${r.wouldFail.join(', ')}): see the summary of the check \`gate\`, red or green.` : 'The gate has no findings.';
   return {
     name: OWNER_MERGES,
     head_sha: r.head,
@@ -30,7 +32,7 @@ export function ownerNote(r) {
     conclusion: 'neutral',
     output: {
       title: 'Not a failure: only the owner may merge this',
-      summary: `${ownerLines(r).join('\n')}\n\nWhether anything needs fixing is the check \`gate\`'s to say.`,
+      summary: `${ownerLines(r).join('\n')}\n\n${findings}`,
     },
   };
 }

@@ -66,8 +66,10 @@ Then, in the project:
    a pull request cannot rewrite its own gate. It starts report-only (`reportOnly: true`): findings
    leave it green until the project [turns that off](tools/gate/README.md#findings-that-turn-ci-red).
    A pull request only the owner merges gets a neutral check of its own that says so, never a red
-   one. Add `specs/**` and `changes/**` to the `paths-ignore` of the
-   project's heavier workflows: a review-only pull request needs only the gate.
+   one. In a public repository GitHub blocks the workflow's event, `pull_request_target`, until an
+   [Actions policy](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution)
+   allows it; without one the gate runs only locally. Add `specs/**` and `changes/**` to the
+   `paths-ignore` of the project's heavier workflows: a review-only pull request needs only the gate.
 6. **Commit** in a pull request; it touches protected paths, so the owner merges it.
 
 ## Keeping it in step

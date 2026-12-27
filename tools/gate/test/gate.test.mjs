@@ -904,6 +904,7 @@ test('owner note: a neutral check named for the owner\'s merge goes on the head 
     assert.deepEqual([method, url, auth], ['POST', '/repos/acme/notes/check-runs', 'Bearer test-token']);
     assert.deepEqual([body.name, body.head_sha, body.status, body.conclusion], ['the owner merges this PR; agents never do', r.rev(head), 'completed', 'neutral']);
     assert.match(body.output.summary, /it touches 1 path\(s\) under \*\*\/AGENTS\.md \(AGENTS\.md\)/);
+    assert.match(body.output.summary, head === 'both' ? /The gate also has findings \(changes\)/ : /The gate has no findings/);
   }
 });
 
@@ -923,6 +924,9 @@ test('owner note: one that cannot be put on the PR fails the job', async (t) => 
   let res = await postNote(report, api);
   assert.equal(res.code, 1);
   assert.match(res.err, /could not say on the PR who merges it, so this job fails: GitHub answered 403/);
+  res = await postNote(report, 'http://127.0.0.1:1');
+  assert.equal(res.code, 1);
+  assert.match(res.err, /so this job fails: fetch failed \(.+\)/, 'it says why the request failed');
   res = await postNote(path.join(r.dir, 'no-such-report.json'), api);
   assert.equal(res.code, 1, 'no report, no knowing who merges');
 });
@@ -944,8 +948,12 @@ test('workflow: the job reads the repository and writes checks, runs main\'s cod
   assert.equal(permissions, '  contents: read\n  checks: write\n');
   assert.equal(WORKFLOW.match(/permissions:/g).length, 1, 'no job widens them');
   assert.match(WORKFLOW, /^ {2}pull_request_target:$/m);
-  assert.match(step('Check out main, never the PR head'), /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
+  const checkout = step('Check out main, never the PR head');
+  assert.match(checkout, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
+  assert.match(checkout, /persist-credentials: false/, 'no token is left in .git/config');
   assert.ok(!/token|secrets\./i.test(step('Gate')), step('Gate'));
+  assert.ok(!/^ {0,6}env:/m.test(WORKFLOW), 'only a step has an env, so none reaches the Gate step from above');
+  assert.ok(!WORKFLOW.includes('continue-on-error'), 'a failed step fails the job');
   const note = step('Note that the owner merges');
   assert.match(note, /if: \$\{\{ !cancelled\(\) \}\}/, 'it also runs after a failed Gate step');
   assert.match(note, /run: node tools\/gate\/owner-note\.mjs "\$RUNNER_TEMP\/gate\.json"/);

@@ -27,6 +27,7 @@ try {
     console.log(`owner-note: "${note.name}" is on ${note.head_sha}`);
   }
 } catch (e) {
-  console.error(`owner-note: could not say on the PR who merges it, so this job fails: ${e.message}`);
+  const cause = e.cause ? ` (${e.cause.code ?? e.cause.message})` : ''; // fetch itself says only "fetch failed"
+  console.error(`owner-note: could not say on the PR who merges it, so this job fails: ${e.message}${cause}`);
   process.exitCode = 1;
 }

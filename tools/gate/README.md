@@ -108,8 +108,9 @@ Rules the table leaves implicit:
 The rules agents work by, the procedures they follow, their permissions and hooks, and the tools
 that judge and list their work never change through a PR that merges itself. A PR that touches any
 path matching `config.json` `protectedPaths` is the owner's to merge, and the ship skill never
-merges it. The globs match without regard to case, as a Windows checkout loads `claude.md` for `CLAUDE.md`. Every repository protects
-the globs below; one may add its own owner paths to its `config.json`.
+merges it. The globs match without regard to case, as a Windows checkout loads `claude.md` for
+`CLAUDE.md`. Every repository protects the globs below; one may add its own owner paths to its
+`config.json`.
 
 | Glob | Covers |
 |---|---|
@@ -187,7 +188,8 @@ Globs: `**` spans folders, `*` and `?` stay inside one.
 
 ```
 { version: 2, reportOnly, conclusion: "pass" | "owner-merges" | "fail", wouldFail: [check ids],
-  blocking: [check ids], ownerMerges: true | false, pr, base, head, main, mergeBase, changedFiles, docImpact: [{ sha, reason, line }], notes,
+  blocking: [check ids], ownerMerges: true | false,
+  pr, base, head, main, mergeBase, changedFiles, docImpact: [{ sha, reason, line }], notes,
   checks: [{ id, title, status: "pass" | "fail" | "skip" | "owner", summary,
              findings: [{ level: "fail" | "owner" | "info", message, file?, line?, notice? }] }] }
 ```
@@ -219,6 +221,6 @@ cd tools/gate && npm test        # node --test; builds throwaway repositories in
 
 Every check has passing and failing cases on small repositories built by `test/helpers.mjs`;
 `test/units.test.mjs` covers the parsers. The note is posted to a stand-in for GitHub's API, and the
-workflow's Gate step runs in bash with a stand-in for the gate. The tests run on `config.template.json` without its
-`design` block, since a test repository holds no house style; the `design` check's tests pass it
-back in.
+workflow's Gate step runs in bash with a stand-in for the gate. The tests run on
+`config.template.json` without its `design` block, since a test repository holds no house style; the
+`design` check's tests pass it back in.

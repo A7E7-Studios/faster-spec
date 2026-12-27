@@ -47,16 +47,17 @@ note. Its other half stays there, untouched ([Out of scope](#out-of-scope)). `dr
 decided that ship treats a red `protected` as the owner's merge; that holds, and its cause is gone.
 
 **What a project does on its next sync**: nothing for the note; `gate.yml` brings its permission. A
-script of its own that reads the gate's exit code or JSON takes 3 and version 2 into account. A
-project whose `gate` is a required check reads the first call below before it syncs.
+script of its own that reads the gate's exit code or JSON takes 3 and version 2 into account, and an
+`AGENTS.md` of its own that says the `protected` check fails is reworded. A project whose `gate` is
+a required check reads the first call below before it syncs.
 
 ## Review
 
 At a desk. Run `node tools/gate/gate.mjs --local` on this branch: it exits 3, and its first line
 says who merges. Read "Protected paths" in `tools/gate/README.md` and ship's steps 5.3 to 5.5.
-Then, in a private project after its sync, open a pull request that edits a skill: `gate` is green,
-the grey check stands beside it, and a push that takes the edit back out has no grey check. This
-repository cannot show it yet (the second call).
+Then, in a private project after its sync, open a pull request that edits `AGENTS.md`: `gate` is
+green, the grey check stands beside it, and a push that takes the edit back out has no grey check.
+This repository cannot show it yet (the second call).
 
 ## Settled questions
 
@@ -82,8 +83,9 @@ repository cannot show it yet (the second call).
   merges. From then on each failing check turns `gate` red: `specs`, `changes`, `history`,
   `budgets`, `links`, `readme` (code changed without its README or a `Doc-Impact` line), `pr` (no
   `## Tests` or `## Review` in the description), `kit` (an edited copy of the kit) and `design`.
-  Problems a project already has on main fail nothing unless a pull request touches them. Run the
-  gate with `--local --pr <n>` on the open pull requests first: it shows what would be red. Until
+  A problem already on main fails only a pull request that touches the file it sits in, with two
+  exceptions: one that touches any kit file answers for every edited kit file, and a missing file of
+  the `design` block fails every pull request. Run the gate with `--local --pr <n>` on the open pull requests first: it shows what would be red. Until
   the switch, `gate` in those projects is never red for a finding, only for a broken run.
 - **A neutral check, not a commit status.** Basis: `design.md`. It is the only way with a neutral
   state. GitHub advises against making check runs with the job's token, because one may be filed
@@ -104,8 +106,9 @@ repository cannot show it yet (the second call).
      the owner's login is no longer on the machines where they work, or not within their reach.
   2. **`.github/CODEOWNERS`** naming the owner for each path of `protectedPaths`, itself included.
   3. **A rule on `main`**: changes only through a pull request, with "require review from code
-     owners". A pull request that touches such a path then waits for the owner's approval, and an
-     agent's merge is refused.
+     owners" and "dismiss stale pull request approvals when new commits are pushed", so that nobody
+     pushes more onto an approval and merges that. A pull request that touches such a path then
+     waits for the owner's approval, and an agent's merge is refused.
 
   It needs the second account because an author cannot approve their own pull request
   ([Approving a pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/approving-a-pull-request-with-required-reviews)):
@@ -113,5 +116,8 @@ repository cannot show it yet (the second call).
   an agent on that account could bypass it as well. To check first: whether the plan offers such
   rules on private repositories. The note and exit 3 stay useful then: they say in advance what
   GitHub would refuse.
+- **A branch that shortens the list is judged by its own shorter list** when the gate runs locally,
+  since `--local` reads the branch's `config.json`; the job in CI reads main's. So it was before.
+  Judging with the merge base's list as well closes it; a change of its own.
 - **A shorter list of protected paths, and kit syncs that agents merge**: the other half of
   `owner-merge-narrowed`, for the owner to take up or drop.

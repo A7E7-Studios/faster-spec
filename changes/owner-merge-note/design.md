@@ -13,7 +13,7 @@ covers.
 
 | | Neutral check run | Commit status | Label | A job of its own |
 |---|---|---|---|---|
-| Permission | `checks: write` | `statuses: write` | `pull-requests: write`, which also edits and closes pull requests | none |
+| Permission | `checks: write` | `statuses: write` | `issues: write` or `pull-requests: write`, which also edit, close and comment | none |
 | States | has `neutral` | `error`, `failure`, `pending`, `success`; none neutral | none | a job cannot end neutral; green when due, `skipped` when not |
 | `gh pr checks` | its name, `skipping`; exit 0 | its name and description, `pass`; as `pending` it keeps `--watch` waiting until the merge | not listed | its name, `pass`; `skipping` when nothing is due |
 | Merge box | in the list of checks, not as failed | in the list of checks, a green tick | not in it | in the list of checks, a green tick |
