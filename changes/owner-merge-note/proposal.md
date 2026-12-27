@@ -83,8 +83,8 @@ This repository cannot show it yet (the second call).
   merges. From then on each failing check turns `gate` red: `specs`, `changes`, `history`,
   `budgets`, `links`, `readme` (code changed without its README or a `Doc-Impact` line), `pr` (no
   `## Tests` or `## Review` in the description), `kit` (an edited copy of the kit) and `design`.
-  A problem already on main fails only a pull request that touches the spec's or the change's folder
-  it sits in, with three exceptions: one that touches any kit file answers for every edited kit
+  A problem already on main fails only a pull request that touches the file, or the spec's or the
+  change's folder, it sits in, with three exceptions: one that touches any kit file answers for every edited kit
   file, one that writes anything under `specs/` answers for `specs/domains.json`, and a missing file
   of the `design` block fails every pull request. Run the gate with `--local --pr <n>` on the open
   pull requests first: it shows what would be red. Until the switch, `gate` in those projects is

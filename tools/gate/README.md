@@ -140,8 +140,9 @@ everywhere, **the owner merges this PR; agents never do**:
 
 After the gate, the CI job runs `owner-note.mjs` on the JSON report. When the owner merges, it
 creates a check run on the PR's head commit with the conclusion `neutral`: GitHub counts it neither
-as failed nor as pending, and `gh pr checks` lists it by its name as `skipping`. Its text names the
-paths and the checks with findings, since a report-only `gate` is green with them.
+as failed nor as pending, and `gh pr checks` lists it by its name as `skipping`. Its text gives the
+paths as the summary does, and the checks with findings, since a report-only `gate` is green with
+them.
 
 - **It belongs to one commit.** A push starts without it, so it is gone once the PR no longer
   touches a protected path. A second run on the same commit never removes it.
